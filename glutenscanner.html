@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1B4332">
+<title>GlutenScan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FAFAFA;
+    --green-deep: #1B4332;
+    --green-light: #D8F3DC;
+    --green-mid: #40916C;
+    --orange: #E76F51;
+    --orange-light: #FDEBD0;
+    --gray: #6B7280;
+    --gray-light: #F3F4F6;
+    --white: #FFFFFF;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--green-deep);
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--green-deep);
+    padding: 14px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--green-light);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .logo-text {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: -0.5px;
+  }
+  .logo-text span {
+    color: var(--green-light);
+  }
+  .api-key-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .api-key-btn:hover { background: rgba(255,255,255,0.2); }
+
+  /* ── Main content ── */
+  .main {
+    padding: 20px 16px 100px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ── API Key Setup Card ── */
+  .setup-card {
+    background: var(--green-light);
+    border: 2px dashed var(--green-mid);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .setup-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--green-deep);
+    margin-bottom: 6px;
+  }
+  .setup-card p {
+    font-size: 13px;
+    color: var(--green-mid);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .setup-card a {
+    color: var(--green-deep);
+    font-weight: 600;
+  }
+  .api-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  .api-input {
+    flex: 1;
+    border: 1.5px solid var(--green-mid);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: var(--white);
+    color: var(--green-deep);
+    outline: none;
+  }
+  .api-input:focus { border-color: var(--green-deep); }
+  .api-save-btn {
+    background: var(--green-deep);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* ── Camera Section ── */
+  .camera-section {
+    margin-bottom: 20px;
+  }
+  .camera-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .viewfinder-wrap {
+    position: relative;
+    background: #111;
+    border-radius: var(--radius);
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    width: 100%;
+  }
+  #video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  #photoCanvas { display: none; }
+  .preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+    border-radius: var(--radius);
+  }
+
+  /* Scan frame overlay */
+  .scan-frame {
+    position: absolute;
+    inset: 16px;
+    border-radius: 8px;
+    pointer-events: none;
+  }
+  .scan-frame::before, .scan-frame::after,
+  .scan-frame-inner::before, .scan-frame-inner::after {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: rgba(255,255,255,0.85);
+    border-style: solid;
+  }
+  .scan-frame::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+  .scan-frame::after  { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+  .scan-frame-inner::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+  .scan-frame-inner::after  { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+  .camera-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 0; right: 0;
+    text-align: center;
+    color: rgba(255,255,255,0.75);
+    font-size: 12px;
+    font-weight: 500;
+    pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  }
+
+  /* Camera error placeholder */
+  .camera-placeholder {
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: var(--gray-light);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--gray);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    padding: 20px;
+  }
+  .camera-placeholder .icon { font-size: 40px; }
+
+  /* ── Action Buttons ── */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .btn-primary {
+    flex: 1;
+    background: var(--green-deep);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 15px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: var(--gray-light);
+    color: var(--green-deep);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 15px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-secondary:hover { background: #E5E7EB; }
+
+  /* Upload alternative */
+  .upload-alt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--gray);
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 10px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .upload-alt:hover { color: var(--green-deep); }
+  #fileInput { display: none; }
+
+  /* ── Loading State ── */
+  .loading-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    display: none;
+    margin-bottom: 16px;
+  }
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--green-light);
+    border-top-color: var(--green-deep);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--green-deep);
+    margin-bottom: 4px;
+  }
+  .loading-sub {
+    font-size: 13px;
+    color: var(--gray);
+  }
+
+  /* ── Result Card ── */
+  .result-card {
+    border-radius: var(--radius);
+    padding: 24px 20px 20px;
+    margin-bottom: 16px;
+    display: none;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+  }
+  .result-card.gluten-free {
+    background: var(--green-light);
+    border: 2px solid #52B788;
+  }
+  .result-card.has-gluten {
+    background: var(--orange-light);
+    border: 2px solid #E76F51;
+  }
+  .result-card.uncertain {
+    background: #FEF9C3;
+    border: 2px solid #CA8A04;
+  }
+
+  .result-verdict {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .result-card.gluten-free .result-verdict { color: var(--green-deep); }
+  .result-card.has-gluten .result-verdict   { color: #9B2226; }
+  .result-card.uncertain .result-verdict    { color: #854D0E; }
+
+  .result-icon { font-size: 28px; }
+  .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+
+  .result-summary {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: #374151;
+    margin-bottom: 16px;
+  }
+
+  /* Gluten sources list */
+  .gluten-sources {
+    background: rgba(255,255,255,0.55);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .gluten-sources-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9B2226;
+    margin-bottom: 8px;
+  }
+  .gluten-source-item {
+    font-size: 13px;
+    font-weight: 600;
+    color: #7F1D1D;
+    padding: 3px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gluten-source-item::before { content: '⚠️'; font-size: 11px; }
+
+  /* Ingredients toggle */
+  .ingredients-toggle {
+    background: rgba(255,255,255,0.5);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    width: 100%;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green-deep);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ingredients-content {
+    font-size: 13px;
+    color: #374151;
+    line-height: 1.7;
+    padding: 10px 14px 4px;
+    display: none;
+  }
+  .ingredients-content.open { display: block; }
+
+  /* ── Error Card ── */
+  .error-card {
+    background: #FEF2F2;
+    border: 1.5px solid #FECACA;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: none;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #991B1B;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  /* ── Info footer ── */
+  .disclaimer {
+    background: var(--gray-light);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--gray);
+    line-height: 1.5;
+    margin-top: 6px;
+  }
+  .disclaimer strong { color: var(--green-deep); }
+
+  /* ── API Key Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 24px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--green-deep);
+    margin-bottom: 6px;
+  }
+  .modal p {
+    font-size: 13px;
+    color: var(--gray);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .modal input {
+    width: 100%;
+    border: 1.5px solid #D1D5DB;
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--green-deep);
+    outline: none;
+    margin-bottom: 12px;
+  }
+  .modal input:focus { border-color: var(--green-deep); }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns button {
+    flex: 1;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-save { background: var(--green-deep); color: var(--white); }
+  .modal-cancel { background: var(--gray-light); color: var(--green-deep); }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-logo">
+    <div class="logo-icon">🌾</div>
+    <div class="logo-text">Gluten<span>Scan</span></div>
+  </div>
+  <button class="api-key-btn" onclick="openModal()">🔑 API Key</button>
+</header>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- Setup Card (shown when no API key) -->
+  <div class="setup-card" id="setupCard">
+    <h3>🔑 Claude API Key benötigt</h3>
+    <p>
+      GlutenScan nutzt die Claude KI für die Analyse. Gib deinen API Key ein, er wird nur lokal im Browser gespeichert.<br>
+      <a href="https://console.anthropic.com" target="_blank">→ Kostenlos bei Anthropic erstellen</a>
+    </p>
+    <div class="api-input-row">
+      <input class="api-input" type="password" id="apiKeyInline" placeholder="sk-ant-...">
+      <button class="api-save-btn" onclick="saveApiKeyInline()">Speichern</button>
+    </div>
+  </div>
+
+  <!-- Camera -->
+  <div class="camera-section">
+    <div class="camera-label">📷 Zutatenliste fotografieren</div>
+
+    <div class="viewfinder-wrap" id="viewfinderWrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="scan-frame"><div class="scan-frame-inner"></div></div>
+      <div class="camera-hint">Zutatenliste im Rahmen positionieren</div>
+      <canvas id="photoCanvas"></canvas>
+    </div>
+
+    <div class="camera-placeholder" id="cameraPlaceholder" style="display:none">
+      <div class="icon">📷</div>
+      <div>Kamera nicht verfügbar</div>
+      <div style="font-size:12px;color:#9CA3AF">Nutze den Upload-Button unten</div>
+    </div>
+
+    <img id="previewImg" class="preview-img" alt="Aufgenommenes Foto">
+
+    <div class="btn-row">
+      <button class="btn-primary" id="scanBtn" onclick="captureAndAnalyze()">
+        <span>🔍</span> Jetzt scannen
+      </button>
+      <button class="btn-secondary" id="retakeBtn" onclick="retake()" style="display:none">
+        ↩ Neu
+      </button>
+    </div>
+
+    <label class="upload-alt" for="fileInput">
+      📁 Oder Foto aus Galerie wählen
+    </label>
+    <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)">
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-card" id="loadingCard">
+    <div class="spinner"></div>
+    <div class="loading-text">Analysiere Zutaten…</div>
+    <div class="loading-sub">Claude liest die Inhaltsstoffe</div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-card" id="errorCard"></div>
+
+  <!-- Result -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-verdict" id="resultVerdict"></div>
+    </div>
+    <div class="result-summary" id="resultSummary"></div>
+    <div class="gluten-sources" id="glutenSources" style="display:none">
+      <div class="gluten-sources-title">Glutenquellen gefunden</div>
+      <div id="glutenSourcesList"></div>
+    </div>
+    <button class="ingredients-toggle" onclick="toggleIngredients()" id="ingredientsToggle" style="display:none">
+      <span>Erkannte Zutaten ansehen</span>
+      <span id="toggleArrow">▼</span>
+    </button>
+    <div class="ingredients-content" id="ingredientsContent"></div>
+  </div>
+
+  <!-- Disclaimer -->
+  <div class="disclaimer">
+    <strong>⚠️ Hinweis:</strong> GlutenScan ist ein Hilfsmittel und ersetzt keine offizielle Produktkennzeichnung. Bei Zöliakie oder schwerer Glutenunverträglichkeit immer das Original-Etikett und offizielle Allergenkennzeichnungen prüfen.
+  </div>
+
+</main>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>🔑 API Key eingeben</h2>
+    <p>Dein Key wird nur in diesem Browser (localStorage) gespeichert und nie übertragen — ausser direkt an api.anthropic.com.</p>
+    <input type="password" id="modalApiKey" placeholder="sk-ant-api03-...">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Abbrechen</button>
+      <button class="modal-save" onclick="saveApiKeyModal()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let apiKey = localStorage.getItem('gs_api_key') || '';
+let capturedImageBase64 = null;
+let videoStream = null;
+let ingredientsOpen = false;
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  updateSetupCard();
+  startCamera();
+});
+
+function updateSetupCard() {
+  document.getElementById('setupCard').style.display = apiKey ? 'none' : 'block';
+}
+
+// ── Camera ──
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }
+    });
+    videoStream = stream;
+    const video = document.getElementById('video');
+    video.srcObject = stream;
+    document.getElementById('viewfinderWrap').style.display = 'block';
+    document.getElementById('cameraPlaceholder').style.display = 'none';
+  } catch (e) {
+    console.warn('Kamera nicht verfügbar:', e);
+    document.getElementById('viewfinderWrap').style.display = 'none';
+    document.getElementById('cameraPlaceholder').style.display = 'flex';
+  }
+}
+
+// ── Capture ──
+function captureAndAnalyze() {
+  if (!apiKey) {
+    showError('Bitte zuerst den API Key eingeben (oben rechts: 🔑 API Key).');
+    return;
+  }
+
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('photoCanvas');
+
+  if (video.srcObject && video.readyState >= 2) {
+    // Camera capture
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    capturedImageBase64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    showPreview(canvas.toDataURL('image/jpeg', 0.85));
+    analyzeImage(capturedImageBase64);
+  } else if (capturedImageBase64) {
+    // Re-analyze existing capture
+    analyzeImage(capturedImageBase64);
+  } else {
+    showError('Keine Kamera aktiv. Bitte ein Foto aus der Galerie wählen.');
+  }
+}
+
+function showPreview(dataUrl) {
+  const preview = document.getElementById('previewImg');
+  preview.src = dataUrl;
+  preview.style.display = 'block';
+  document.getElementById('viewfinderWrap').style.display = 'none';
+  document.getElementById('cameraPlaceholder').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'block';
+  document.getElementById('scanBtn').textContent = '';
+  document.getElementById('scanBtn').innerHTML = '<span>🔍</span> Erneut analysieren';
+}
+
+function retake() {
+  capturedImageBase64 = null;
+  document.getElementById('previewImg').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'none';
+  document.getElementById('scanBtn').innerHTML = '<span>🔍</span> Jetzt scannen';
+  document.getElementById('viewfinderWrap').style.display = videoStream ? 'block' : 'none';
+  document.getElementById('cameraPlaceholder').style.display = videoStream ? 'none' : 'flex';
+  hideResult();
+  hideError();
+}
+
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!apiKey) {
+    showError('Bitte zuerst den API Key eingeben.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    capturedImageBase64 = dataUrl.split(',')[1];
+    showPreview(dataUrl);
+    analyzeImage(capturedImageBase64);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Analysis ──
+async function analyzeImage(base64) {
+  showLoading(true);
+  hideResult();
+  hideError();
+
+  const prompt = `Du bist ein Gluten-Experte und Ernährungsberater. Analysiere dieses Bild einer Zutatenliste / Inhaltsstoffliste eines Lebensmittels.
+
+Deine Aufgabe:
+1. Erkenne alle sichtbaren Zutaten (OCR)
+2. Prüfe auf Gluten-Quellen: Weizen, Dinkel, Kamut, Emmer, Einkorn, Roggen, Gerste, Hafer (wenn nicht zertifiziert glutenfrei), Triticale, Malz, Malzextrakt, Weizenmehl, Gerstenmalz, Weizenstärke, Weizenkeime, Weizenspeisekleie, Bulgur, Grieß, Semolina, Couscous, Farro, modifizierte Weizenstärke, Braugerste, Aleuronat, Triticum usw.
+3. Achte auch auf versteckte Glutenquellen: Sojasoße (oft mit Weizen), Malzessig, Bierhefeextrakt, eingedickter Weizensaft
+
+Antworte NUR mit diesem JSON-Format (kein Markdown, kein Text drumherum):
+{
+  "verdict": "GLUTENFREI" | "ENTHÄLT GLUTEN" | "UNSICHER",
+  "confidence": "hoch" | "mittel" | "niedrig",
+  "summary": "Kurze Erklärung auf Deutsch (2-3 Sätze)",
+  "gluten_sources": ["Liste der gefundenen Glutenquellen, leer wenn keine"],
+  "ingredients_raw": "Alle erkannten Zutaten als Text, so wie auf dem Produkt",
+  "image_readable": true | false
+}
+
+Falls die Zutatenliste nicht lesbar ist oder kein Lebensmitteletikett zu sehen ist, setze image_readable auf false.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: 'image/jpeg',
+                data: base64
+              }
+            },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      if (response.status === 401) throw new Error('Ungültiger API Key. Bitte prüfe deinen Key.');
+      if (response.status === 429) throw new Error('API-Limit erreicht. Bitte kurz warten und nochmal versuchen.');
+      throw new Error(err.error?.message || `API-Fehler (${response.status})`);
+    }
+
+    const data = await response.json();
+    const text = data.content.map(b => b.text || '').join('');
+
+    // Parse JSON from response
+    let result;
+    try {
+      const clean = text.replace(/```json|```/g, '').trim();
+      result = JSON.parse(clean);
+    } catch {
+      throw new Error('Antwort konnte nicht verarbeitet werden. Bitte nochmal versuchen.');
+    }
+
+    showLoading(false);
+    showResult(result);
+
+  } catch (e) {
+    showLoading(false);
+    showError(e.message || 'Unbekannter Fehler. Bitte nochmal versuchen.');
+  }
+}
+
+// ── UI: Results ──
+function showResult(result) {
+  const card = document.getElementById('resultCard');
+  const icon = document.getElementById('resultIcon');
+  const verdict = document.getElementById('resultVerdict');
+  const summary = document.getElementById('resultSummary');
+  const sourcesBox = document.getElementById('glutenSources');
+  const sourcesList = document.getElementById('glutenSourcesList');
+  const ingredientsToggle = document.getElementById('ingredientsToggle');
+  const ingredientsContent = document.getElementById('ingredientsContent');
+
+  if (!result.image_readable) {
+    showError('Das Bild ist nicht lesbar. Bitte fotografiere die Zutatenliste scharf und nah, ohne Reflexionen.');
+    return;
+  }
+
+  // Set card style
+  card.className = 'result-card';
+  if (result.verdict === 'GLUTENFREI') {
+    card.classList.add('gluten-free');
+    icon.textContent = '✅';
+    verdict.textContent = 'GLUTENFREI';
+  } else if (result.verdict === 'ENTHÄLT GLUTEN') {
+    card.classList.add('has-gluten');
+    icon.textContent = '🚫';
+    verdict.textContent = 'ENTHÄLT GLUTEN';
+  } else {
+    card.classList.add('uncertain');
+    icon.textContent = '⚠️';
+    verdict.textContent = 'UNSICHER';
+  }
+
+  summary.textContent = result.summary;
+
+  // Gluten sources
+  if (result.gluten_sources && result.gluten_sources.length > 0) {
+    sourcesList.innerHTML = result.gluten_sources
+      .map(s => `<div class="gluten-source-item">${s}</div>`)
+      .join('');
+    sourcesBox.style.display = 'block';
+  } else {
+    sourcesBox.style.display = 'none';
+  }
+
+  // Ingredients
+  if (result.ingredients_raw && result.ingredients_raw.length > 5) {
+    ingredientsContent.textContent = result.ingredients_raw;
+    ingredientsToggle.style.display = 'flex';
+  } else {
+    ingredientsToggle.style.display = 'none';
+  }
+
+  card.style.display = 'block';
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function hideResult() {
+  document.getElementById('resultCard').style.display = 'none';
+}
+
+function toggleIngredients() {
+  ingredientsOpen = !ingredientsOpen;
+  document.getElementById('ingredientsContent').classList.toggle('open', ingredientsOpen);
+  document.getElementById('toggleArrow').textContent = ingredientsOpen ? '▲' : '▼';
+}
+
+// ── UI: Loading / Error ──
+function showLoading(on) {
+  document.getElementById('loadingCard').style.display = on ? 'block' : 'none';
+  document.getElementById('scanBtn').disabled = on;
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorCard');
+  el.textContent = '⚠️ ' + msg;
+  el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideError() {
+  document.getElementById('errorCard').style.display = 'none';
+}
+
+// ── API Key ──
+function saveApiKeyInline() {
+  const val = document.getElementById('apiKeyInline').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    alert('Bitte einen gültigen Claude API Key eingeben (beginnt mit sk-ant-)');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('gs_api_key', apiKey);
+  updateSetupCard();
+}
+
+function openModal() {
+  document.getElementById('modalApiKey').value = apiKey || '';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function saveApiKeyModal() {
+  const val = document.getElementById('modalApiKey').value.trim();
+  if (val && !val.startsWith('sk-ant-')) {
+    alert('Bitte einen gültigen Claude API Key eingeben (beginnt mit sk-ant-)');
+    return;
+  }
+  if (val) {
+    apiKey = val;
+    localStorage.setItem('gs_api_key', apiKey);
+  } else {
+    apiKey = '';
+    localStorage.removeItem('gs_api_key');
+  }
+  updateSetupCard();
+  closeModal();
+}
+
+// Close modal on overlay click
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
