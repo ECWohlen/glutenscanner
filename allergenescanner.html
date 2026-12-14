@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F4F7F3">
+<title>AllergenScan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F7F3;
+    --card: #FFFFFF;
+    --ink: #13231B;
+    --ink-2: #4A5A52;
+    --ink-3: #7B8A82;
+    --line: #DCE4DE;
+    --line-strong: #C3CFC6;
+    --brand: #1E6B47;
+    --brand-deep: #0F4A2F;
+    --brand-tint: #E3F1E8;
+    --danger: #C23A2E;
+    --danger-tint: #FBE9E6;
+    --warn: #B07A00;
+    --warn-tint: #FFF3D1;
+    --ok: #1E7A4C;
+    --ok-tint: #E0F2E8;
+    --radius: 20px;
+    --radius-sm: 14px;
+    --shadow: 0 1px 2px rgba(19,35,27,.06), 0 8px 24px -12px rgba(19,35,27,.18);
+    --bar-h: 96px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 24px);
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+
+  /* ── Header ── */
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    padding-top: env(safe-area-inset-top);
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px; background: var(--brand);
+    display: grid; place-items: center;
+  }
+  .brand-mark svg { width: 18px; height: 18px; }
+  .brand em { font-style: normal; color: var(--brand); }
+  .icon-btn {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    color: var(--ink-2); transition: background .15s;
+  }
+  .icon-btn:active { background: var(--line); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .icon-btn.has-key::after {
+    content: ''; position: absolute; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--ok); border: 2px solid var(--paper); transform: translate(10px,-10px);
+  }
+
+  /* ── Section heads ── */
+  section { margin-top: 28px; }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .sec-title { font-size: 22px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; }
+  .sec-sub { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  .quick { display: flex; gap: 4px; flex-shrink: 0; }
+  .quick button {
+    font-size: 14px; font-weight: 600; color: var(--brand); padding: 8px 10px; min-height: 40px; border-radius: 10px;
+  }
+  .quick button:active { background: var(--brand-tint); }
+  .quick button:disabled { color: var(--ink-3); cursor: default; }
+
+  /* ── Allergen grid ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile {
+    position: relative; text-align: left; background: var(--card);
+    border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+    padding: 14px 14px 13px; min-height: 92px;
+    display: flex; flex-direction: column; gap: 4px;
+    transition: border-color .15s, background .15s, transform .12s, box-shadow .15s;
+  }
+  .tile:active { transform: scale(.975); }
+  .tile .emoji { font-size: 26px; line-height: 1; margin-bottom: 4px; }
+  .tile .name { font-weight: 700; font-size: 15.5px; letter-spacing: -.01em; }
+  .tile .hint { font-size: 12.5px; color: var(--ink-3); line-height: 1.3; }
+  .tile .check {
+    position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
+    border: 1.5px solid var(--line-strong); display: grid; place-items: center;
+    transition: all .15s;
+  }
+  .tile .check svg { width: 14px; height: 14px; stroke: #fff; opacity: 0; transform: scale(.5); transition: all .18s cubic-bezier(.3,1.6,.5,1); }
+  .tile[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-tint); box-shadow: 0 0 0 1px var(--brand) inset; }
+  .tile[aria-pressed="true"] .check { background: var(--brand); border-color: var(--brand); }
+  .tile[aria-pressed="true"] .check svg { opacity: 1; transform: scale(1); }
+  .tile[aria-pressed="true"] .hint { color: var(--ink-2); }
+
+  .groups.shake { animation: shake .45s; }
+  .group + .group { margin-top: 26px; }
+  .group-head { margin-bottom: 10px; }
+  .group-title { font-size: 13px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+  .group-sub { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .row.s-wenig { border-left-color: #D9A528; }
+  .row.s-laktosefrei { border-left-color: #5DB887; }
+  .s-wenig .pill { background: var(--warn-tint); color: #6B4A00; border: 1px solid #D9A528; }
+  .s-laktosefrei .pill { background: var(--ok-tint); color: var(--brand-deep); }
+  @keyframes shake { 20%,60% { transform: translateX(-6px);} 40%,80% { transform: translateX(6px);} }
+
+  .count-pill {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 14px; font-weight: 600;
+    color: var(--ink-2);
+  }
+  .count-pill b { color: var(--brand); font-variant-numeric: tabular-nums; }
+
+  /* ── Camera ── */
+  .cam {
+    position: relative; border-radius: var(--radius); overflow: hidden; background: #0C1511;
+    aspect-ratio: 3/4; box-shadow: var(--shadow);
+  }
+  .cam video, .cam img.snap { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cam img.snap { display: none; }
+  .cam.captured img.snap { display: block; }
+  .cam.captured video, .cam.captured .frame, .cam.captured .cam-hint { display: none; }
+  .frame { position: absolute; inset: 9% 7%; pointer-events: none; }
+  .frame i { position: absolute; width: 34px; height: 34px; border: 3.5px solid rgba(255,255,255,.95); }
+  .frame i:nth-child(1) { top:0; left:0; border-right:0; border-bottom:0; border-radius: 12px 0 0 0; }
+  .frame i:nth-child(2) { top:0; right:0; border-left:0; border-bottom:0; border-radius: 0 12px 0 0; }
+  .frame i:nth-child(3) { bottom:0; left:0; border-right:0; border-top:0; border-radius: 0 0 0 12px; }
+  .frame i:nth-child(4) { bottom:0; right:0; border-left:0; border-top:0; border-radius: 0 0 12px 0; }
+  .cam-hint {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    background: rgba(12,21,17,.62); color: #fff; font-size: 13px; font-weight: 500;
+    padding: 8px 14px; border-radius: 999px; white-space: nowrap; backdrop-filter: blur(6px);
+  }
+  .cam-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+  .cam-tools button {
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(12,21,17,.55); color: #fff;
+    display: grid; place-items: center; backdrop-filter: blur(6px);
+  }
+  .cam-tools button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+  .cam-tools svg { width: 21px; height: 21px; }
+  .cam-fallback {
+    position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 28px; color: #D5E0D9; background: #0C1511;
+  }
+  .cam-fallback svg { width: 40px; height: 40px; opacity: .7; }
+  .cam-fallback strong { color: #fff; font-size: 17px; }
+  .cam-fallback p { font-size: 14px; max-width: 300px; }
+  .cam.no-cam .cam-fallback { display: flex; }
+  .cam.no-cam video, .cam.no-cam .frame, .cam.no-cam .cam-hint, .cam.no-cam .cam-tools .torch { display: none; }
+
+  .cam-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .btn-soft {
+    flex: 1; min-height: 50px; border-radius: var(--radius-sm); background: var(--card);
+    border: 1.5px solid var(--line); font-weight: 600; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-soft:active { background: var(--line); }
+  .btn-soft svg { width: 19px; height: 19px; }
+  #fileInput { display: none; }
+
+  /* ── Status: loading / error ── */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow);
+  }
+  #loading { display: none; text-align: center; padding: 30px 20px; margin-top: 20px; }
+  .scanline {
+    position: relative; width: 120px; height: 72px; margin: 0 auto 18px; border-radius: 12px;
+    background: repeating-linear-gradient(var(--line) 0 3px, transparent 3px 11px); overflow: hidden;
+  }
+  .scanline::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 22px; top: -22px;
+    background: linear-gradient(transparent, rgba(30,107,71,.45), transparent); animation: sweep 1.3s ease-in-out infinite;
+  }
+  @keyframes sweep { to { top: 72px; } }
+  .loading-title { font-weight: 700; font-size: 17px; }
+  .loading-sub { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+
+  #error {
+    display: none; margin-top: 20px; background: var(--danger-tint); border-color: #F0C4BE; color: #7C241B;
+    font-size: 15px; box-shadow: none;
+  }
+  #error strong { display: block; margin-bottom: 4px; font-size: 16px; }
+
+  /* ── Results ── */
+  #results { display: none; margin-top: 28px; scroll-margin-top: 74px; }
+  .verdict {
+    border-radius: var(--radius); padding: 22px 20px; display: flex; gap: 16px; align-items: center;
+    border: 1.5px solid; animation: rise .5s both;
+  }
+  .verdict .ring {
+    width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+    background: #fff; border: 3px solid currentColor;
+  }
+  .verdict .ring svg { width: 30px; height: 30px; }
+  .verdict h2 { font-size: 25px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+  .verdict p { font-size: 14.5px; margin-top: 5px; opacity: .92; }
+  .verdict.v-danger { background: var(--danger-tint); border-color: var(--danger); color: #7C241B; }
+  .verdict.v-danger .ring { color: var(--danger); }
+  .verdict.v-warn { background: var(--warn-tint); border-color: #D9A528; color: #6B4A00; }
+  .verdict.v-warn .ring { color: var(--warn); }
+  .verdict.v-ok { background: var(--ok-tint); border-color: #5DB887; color: #0F4A2F; }
+  .verdict.v-ok .ring { color: var(--ok); }
+
+  .rows { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .row {
+    background: var(--card); border: 1.5px solid var(--line); border-left-width: 6px;
+    border-radius: var(--radius-sm); padding: 14px 16px; animation: rise .45s both;
+  }
+  .row.s-enthalten { border-left-color: var(--danger); }
+  .row.s-spuren, .row.s-unsicher { border-left-color: #D9A528; }
+  .row.s-nicht_gefunden { border-left-color: #5DB887; }
+  .row-top { display: flex; align-items: center; gap: 12px; }
+  .row-top .emoji { font-size: 24px; }
+  .row-top .name { font-weight: 700; font-size: 16px; flex: 1; }
+  .pill {
+    font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .s-enthalten .pill { background: var(--danger); color: #fff; }
+  .s-spuren .pill, .s-unsicher .pill { background: var(--warn-tint); color: #6B4A00; border: 1px solid #D9A528; }
+  .s-nicht_gefunden .pill { background: var(--ok-tint); color: var(--brand-deep); }
+  .evidence { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .evidence span {
+    font-family: 'DM Mono', monospace; font-size: 12.5px; background: var(--paper);
+    border: 1px solid var(--line); padding: 4px 8px; border-radius: 8px; color: var(--ink);
+  }
+  .row .note { font-size: 13.5px; color: var(--ink-2); margin-top: 8px; }
+
+  .others { margin-top: 14px; font-size: 14px; color: var(--ink-2); background: var(--card); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .others b { color: var(--ink); }
+
+  details.ingredients { margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  details.ingredients summary { list-style: none; padding: 14px 16px; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 50px; }
+  details.ingredients summary::-webkit-details-marker { display: none; }
+  details.ingredients summary svg { width: 18px; height: 18px; transition: transform .2s; }
+  details.ingredients[open] summary svg { transform: rotate(180deg); }
+  details.ingredients p { padding: 0 16px 16px; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+
+  .disclaimer {
+    margin-top: 28px; font-size: 13px; line-height: 1.55; color: var(--ink-2);
+    padding: 14px 16px; background: #EAEFE9; border-radius: var(--radius-sm);
+  }
+  .disclaimer strong { color: var(--ink); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* ── Bottom action bar ── */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bar-inner { max-width: 520px; margin: 0 auto; display: flex; gap: 10px; }
+  .scan-btn {
+    flex: 1; min-height: 60px; border-radius: 18px; background: var(--brand); color: #fff;
+    font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    box-shadow: 0 10px 24px -10px rgba(30,107,71,.7); transition: transform .12s, background .15s, opacity .15s;
+    padding: 0 18px;
+  }
+  .scan-btn:active { transform: scale(.98); background: var(--brand-deep); }
+  .scan-btn svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .scan-btn small { display: block; font-size: 12.5px; font-weight: 500; opacity: .85; margin-top: 1px; }
+  .scan-btn .lbl { text-align: left; line-height: 1.15; }
+  .scan-btn.idle { background: #A9B7AE; box-shadow: none; }
+  .scan-btn:disabled { opacity: .7; }
+  .new-btn { width: 60px; min-height: 60px; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line-strong); display: none; place-items: center; }
+  .new-btn svg { width: 24px; height: 24px; }
+  .bar.has-photo .new-btn { display: grid; }
+
+  /* ── Sheet ── */
+  dialog.sheet {
+    border: 0; padding: 0; width: 100%; max-width: 520px; margin: auto auto 0; border-radius: 24px 24px 0 0;
+    background: var(--card); color: var(--ink); box-shadow: 0 -20px 60px rgba(0,0,0,.25);
+  }
+  dialog.sheet::backdrop { background: rgba(10,20,15,.5); backdrop-filter: blur(3px); }
+  .sheet-body { padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); }
+  .grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 0 auto 18px; }
+  .sheet h3 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+  .sheet p { font-size: 14.5px; color: var(--ink-2); margin: 8px 0 16px; line-height: 1.55; }
+  .sheet a { color: var(--brand); font-weight: 600; }
+  .sheet input {
+    width: 100%; min-height: 52px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm);
+    padding: 0 14px; font: 500 15px 'DM Mono', monospace; color: var(--ink); background: var(--paper); outline: none;
+  }
+  .sheet input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint); }
+  .sheet-btns { display: flex; gap: 10px; margin-top: 14px; }
+  .sheet-btns button { flex: 1; min-height: 52px; border-radius: var(--radius-sm); font-weight: 700; font-size: 16px; }
+  .sheet-btns .primary { background: var(--brand); color: #fff; }
+  .sheet-btns .ghost { background: var(--paper); border: 1.5px solid var(--line); }
+  .sheet .remove { display: block; margin: 14px auto 0; color: var(--danger); font-size: 14px; font-weight: 600; padding: 8px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + 14px); transform: translate(-50%, 20px);
+    background: var(--ink); color: #fff; font-size: 14.5px; font-weight: 500; padding: 12px 18px; border-radius: 14px;
+    opacity: 0; pointer-events: none; transition: all .25s; z-index: 60; max-width: calc(100vw - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-row">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.3 7.8 8 9 4.7-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+      </div>
+      <span>Allergen<em>Scan</em></span>
+    </div>
+    <button class="icon-btn" id="keyBtn" aria-label="API-Key verwalten">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6-6 2 2"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 1. Auswahl -->
+  <section id="pickSection">
+    <div class="sec-head">
+      <div>
+        <h1 class="sec-title">Worauf achtest Du?</h1>
+        <p class="sec-sub">Tippe alles an, was für Dich relevant ist.</p>
+      </div>
+      <div class="quick">
+        <button id="selAll">Alle</button>
+        <button id="selNone" disabled>Keine</button>
+      </div>
+    </div>
+    <div class="groups" id="grid" role="group" aria-label="Allergene und Unverträglichkeiten auswählen"></div>
+    <div class="count-pill" aria-live="polite"><span id="countText"></span></div>
+  </section>
+
+  <!-- 2. Kamera -->
+  <section id="scanSection">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">Zutatenliste scannen</h2>
+        <p class="sec-sub">Halte die Liste scharf und gut beleuchtet in den Rahmen.</p>
+      </div>
+    </div>
+
+    <div class="cam" id="cam">
+      <video id="video" autoplay playsinline muted></video>
+      <img class="snap" id="snap" alt="Aufgenommenes Foto der Zutatenliste">
+      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="cam-hint">Zutatenliste im Rahmen ausrichten</div>
+      <div class="cam-tools">
+        <button class="torch" id="torchBtn" aria-label="Taschenlampe" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+        </button>
+      </div>
+      <div class="cam-fallback" id="camFallback">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3V8Z"/><circle cx="12" cy="13" r="3.5"/><path d="m3 3 18 18"/></svg>
+        <strong>Kamera nicht verfügbar</strong>
+        <p id="camFallbackMsg">Wähle stattdessen ein Foto aus der Galerie.</p>
+      </div>
+    </div>
+
+    <div class="cam-actions">
+      <label class="btn-soft" for="fileInput">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="m21 16-5-5-9 9"/></svg>
+        Aus Galerie wählen
+      </label>
+      <input type="file" id="fileInput" accept="image/*">
+      <button class="btn-soft" id="retryCam" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Kamera neu starten
+      </button>
+    </div>
+  </section>
+
+  <!-- Status -->
+  <div class="card" id="loading" role="status" aria-live="polite">
+    <div class="scanline"></div>
+    <div class="loading-title">Zutaten werden gelesen …</div>
+    <div class="loading-sub" id="loadingSub">Das dauert meist 5–10 Sekunden.</div>
+  </div>
+  <div class="card" id="error" role="alert"></div>
+
+  <!-- Ergebnis -->
+  <section id="results" aria-live="polite"></section>
+
+  <div class="disclaimer">
+    <strong>Wichtig:</strong> AllergenScan ist eine Lesehilfe und kann Fehler machen, etwa bei schlechter Bildqualität. Mengen, etwa von Laktose, lassen sich aus einer Zutatenliste nicht ablesen. Bei Allergien verlasse Dich nie allein darauf. Prüfe immer die Original-Verpackung und die Allergenhinweise des Herstellers.
+  </div>
+</main>
+
+<!-- Bottom bar -->
+<div class="bar" id="bar">
+  <div class="bar-inner">
+    <button class="new-btn" id="newBtn" aria-label="Neues Foto aufnehmen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3V8Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+    <button class="scan-btn idle" id="scanBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+      <span class="lbl"><span id="scanLabel">Jetzt scannen</span><small id="scanSub"></small></span>
+    </button>
+  </div>
+</div>
+
+<!-- API key sheet -->
+<dialog class="sheet" id="keySheet">
+  <div class="sheet-body">
+    <div class="grabber"></div>
+    <h3>Claude API-Key</h3>
+    <p>Für die Analyse nutzt die App Claude von Anthropic. Dein Key bleibt nur in diesem Browser gespeichert und geht ausschliesslich an api.anthropic.com. Jeder Scan kostet wenige Rappen. <a href="https://console.anthropic.com" target="_blank" rel="noopener">Key erstellen</a></p>
+    <input type="password" id="keyInput" placeholder="sk-ant-api03-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="sheet-btns">
+      <button class="ghost" id="keyCancel">Abbrechen</button>
+      <button class="primary" id="keySave">Speichern</button>
+    </div>
+    <button class="remove" id="keyRemove">Key aus diesem Browser löschen</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MODEL = 'claude-sonnet-4-6';
+
+  // Hauptallergene (EU/CH) und Unverträglichkeiten. Keine Vorauswahl.
+  const GROUPS = [
+    { id: 'allergen', title: 'Allergene', sub: 'Immunreaktion: schon kleine Mengen können gefährlich sein' },
+    { id: 'unvertraeglich', title: 'Unverträglichkeiten', sub: 'Laktose und FODMAPs, z. B. bei Reizdarm oder Dünndarmfehlbesiedlung' }
+  ];
+  const ALLERGENS = [
+    { id: 'gluten', group: 'allergen', name: 'Gluten', emoji: '🌾', hint: 'Weizen, Roggen, Gerste, Hafer, Dinkel',
+      ai: 'glutenhaltiges Getreide: Weizen, Dinkel, Kamut, Roggen, Gerste, Hafer, Triticale, Malz, Gerstenmalz, Weizenstärke, Semolina, Couscous, Bulgur, Seitan; versteckt in Sojasauce, Malzessig' },
+    { id: 'milcheiweiss', group: 'allergen', name: 'Milcheiweiss', emoji: '🥛', hint: 'Casein, Molke (Allergie)',
+      ai: 'Milchprotein (Milchallergie): Casein, Caseinat, Molkenprotein, Molkenpulver, Molkenproteinisolat, Lactalbumin, Lactoglobulin sowie alle Zutaten aus Milch wie Milch, Magermilchpulver, Rahm, Butter, Käse, Joghurt, Quark. Laktosefreie Milchprodukte enthalten weiterhin Milcheiweiss' },
+    { id: 'milch', group: 'allergen', name: 'Milch allgemein', emoji: '🧀', hint: 'Alle Milchprodukte',
+      ai: 'jegliche Zutat aus Milch, auch laktosefreie Produkte: Milch, Butter, Rahm, Käse, Joghurt, Quark, Molke, Milchpulver, Casein, Milchzucker, Milchfett, Ghee' },
+    { id: 'eier', group: 'allergen', name: 'Eier', emoji: '🥚', hint: 'Eigelb, Eiweiss, Lysozym',
+      ai: 'Ei und Eiprodukte: Eigelb, Eiklar, Eipulver, Albumin, Ovalbumin, Lysozym (E1105), Lecithin aus Ei, Eilecithin' },
+    { id: 'erdnuesse', group: 'allergen', name: 'Erdnüsse', emoji: '🥜', hint: 'Erdnussöl, Erdnussmus',
+      ai: 'Erdnüsse und Erdnusserzeugnisse: Erdnussöl, Erdnussmus, Erdnussbutter, Arachisöl' },
+    { id: 'schalenfruechte', group: 'allergen', name: 'Schalenfrüchte', emoji: '🌰', hint: 'Haselnuss, Mandel, Walnuss, Cashew',
+      ai: 'Schalenfrüchte (Baumnüsse): Mandeln, Haselnüsse, Walnüsse, Cashew, Pecan, Paranuss, Pistazien, Macadamia, Marzipan, Nougat, Nussmus' },
+    { id: 'soja', group: 'allergen', name: 'Soja', emoji: '🫘', hint: 'Sojalecithin, Tofu, Sojasauce',
+      ai: 'Soja und Sojaerzeugnisse: Sojalecithin (E322 aus Soja), Sojaprotein, Sojamehl, Sojasauce, Tofu, Miso, Tempeh, Edamame' },
+    { id: 'fisch', group: 'allergen', name: 'Fisch', emoji: '🐟', hint: 'Fischgelatine, Surimi, Sauce',
+      ai: 'Fisch und Fischerzeugnisse: Thunfisch, Lachs, Anchovis, Sardellen, Fischsauce, Worcestersauce, Fischgelatine, Surimi, Fischöl' },
+    { id: 'krebstiere', group: 'allergen', name: 'Krebstiere', emoji: '🦐', hint: 'Crevetten, Krabben, Hummer',
+      ai: 'Krebstiere: Crevetten, Garnelen, Shrimps, Krabben, Hummer, Langusten, Flusskrebse, Krillöl' },
+    { id: 'weichtiere', group: 'allergen', name: 'Weichtiere', emoji: '🐚', hint: 'Muscheln, Tintenfisch, Schnecken',
+      ai: 'Weichtiere: Muscheln, Austern, Tintenfisch, Calamari, Schnecken, Austernsauce' },
+    { id: 'sellerie', group: 'allergen', name: 'Sellerie', emoji: '🥬', hint: 'Knolle, Stangen, Selleriesalz',
+      ai: 'Sellerie und Selleriererzeugnisse: Knollensellerie, Stangensellerie, Selleriesalz, Selleriesamen, Gewürzmischungen mit Sellerie' },
+    { id: 'senf', group: 'allergen', name: 'Senf', emoji: '🟡', hint: 'Senfkörner, Senfmehl, Senfsauce',
+      ai: 'Senf und Senferzeugnisse: Senfsaat, Senfmehl, Senföl, Senfkörner, Senfpulver' },
+    { id: 'sesam', group: 'allergen', name: 'Sesam', emoji: '⚪', hint: 'Sesamsamen, Tahini, Sesamöl',
+      ai: 'Sesamsamen und Sesamerzeugnisse: Tahin, Tahini, Sesamöl, Sesampaste, Gomasio' },
+    { id: 'lupine', group: 'allergen', name: 'Lupine', emoji: '🌸', hint: 'Lupinenmehl, Lupineneiweiss',
+      ai: 'Lupine und Lupinenerzeugnisse: Lupinenmehl, Lupineneiweiss, Lupinensamen' },
+    { id: 'sulfite', group: 'allergen', name: 'Sulfite', emoji: '🍷', hint: 'Schwefeldioxid, E220–E228',
+      ai: 'Schwefeldioxid und Sulfite (über 10 mg/kg): E220, E221, E222, E223, E224, E226, E227, E228, Schwefeldioxid, Sulfit, Disulfit, Hydrogensulfit' },
+    { id: 'laktose', group: 'unvertraeglich', name: 'Laktose', emoji: '🍼', hint: 'Milchzucker (Intoleranz)',
+      ai: 'Laktose (Milchzucker): Laktose, Milchzucker, Milch, Magermilchpulver, Vollmilchpulver, Molkenpulver, Süssmolke, Rahm, Joghurt, Quark, Frischkäse, Milchschokolade, Kondensmilch. Laktosearm von Natur aus sind Butter, gereifter Hartkäse (Parmesan, Gruyère, Emmentaler, Appenzeller) und Ghee. Milchsäure und Laktate sind KEINE Laktose' },
+    { id: 'fructane', group: 'unvertraeglich', name: 'Fructane', emoji: '🧅', hint: 'Zwiebel, Knoblauch, Inulin, Weizen',
+      ai: 'Fructane (FODMAP): Zwiebel, Knoblauch, Lauch, Schalotten, Zwiebelpulver, Knoblauchpulver, Inulin, Oligofructose, Zichorienwurzel(-faser), Chicorée, Topinambur, Weizen- und Roggenmehl in grösserer Menge' },
+    { id: 'zuckeralkohole', group: 'unvertraeglich', name: 'Zuckeralkohole', emoji: '🍬', hint: 'Sorbit, Xylit, Mannit, Maltit',
+      ai: 'Zuckeralkohole/Polyole (FODMAP): Sorbit (E420), Mannit (E421), Isomalt (E953), Maltit (E965), Lactit (E966), Xylit (E967), Polyole, Maltitsirup, Sorbitsirup. Erythrit (E968) wird meist besser vertragen: als "unsicher" mit Hinweis melden' },
+    { id: 'fructose', group: 'unvertraeglich', name: 'Fructose', emoji: '🍯', hint: 'Honig, Agave, Fruchtsaftkonzentrat',
+      ai: 'Fructose im Überschuss (FODMAP): Fructose, Honig, Agavendicksaft, Agavensirup, Glukose-Fruktose-Sirup, Fruktose-Glukose-Sirup, Maissirup, Invertzucker, Fruchtsaftkonzentrat (Apfel, Birne, Traube), Trockenfrüchte (Datteln, Feigen)' },
+    { id: 'gos', group: 'unvertraeglich', name: 'GOS', emoji: '🌱', hint: 'Hülsenfrüchte, Galactane',
+      ai: 'Galacto-Oligosaccharide (FODMAP): Linsen, Kichererbsen, Bohnen, Erbsen, Sojabohnen, Sojamehl, Lupine, Cashew, Pistazien, Hülsenfruchtmehl, Galacto-Oligosaccharide' }
+  ];
+  const BY_ID = Object.fromEntries(ALLERGENS.map(a => [a.id, a]));
+
+  // ── State ──
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} }
+  };
+
+  let apiKey = store.get('as_key', '');
+  let selected = new Set();
+  try {
+    JSON.parse(store.get('as_sel', '[]')).forEach(id => BY_ID[id] && selected.add(id));
+  } catch {}
+  let imageB64 = null;   // zuletzt aufgenommenes Bild (für "Erneut prüfen")
+  let stream = null, track = null, busy = false;
+
+  const haptic = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // ── Auswahl ──
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+  function renderGrid() {
+    const root = $('grid'); root.textContent = '';
+    GROUPS.forEach(g => {
+      const wrap = document.createElement('div'); wrap.className = 'group';
+      const head = document.createElement('div'); head.className = 'group-head';
+      const t = document.createElement('h3'); t.className = 'group-title'; t.textContent = g.title;
+      const sb = document.createElement('p'); sb.className = 'group-sub'; sb.textContent = g.sub;
+      head.append(t, sb);
+      const grid = document.createElement('div'); grid.className = 'grid';
+      ALLERGENS.filter(a => a.group === g.id).forEach(a => {
+        const b = document.createElement('button');
+        b.className = 'tile'; b.type = 'button'; b.dataset.id = a.id;
+        b.setAttribute('aria-pressed', selected.has(a.id));
+        const em = document.createElement('span'); em.className = 'emoji'; em.textContent = a.emoji; em.setAttribute('aria-hidden', 'true');
+        const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = a.name;
+        const ht = document.createElement('span'); ht.className = 'hint'; ht.textContent = a.hint;
+        const ck = document.createElement('span'); ck.className = 'check'; ck.innerHTML = CHECK; ck.setAttribute('aria-hidden', 'true');
+        b.append(em, nm, ht, ck);
+        b.addEventListener('click', () => toggle(a.id, b));
+        grid.appendChild(b);
+      });
+      wrap.append(head, grid); root.appendChild(wrap);
+    });
+    updateSelectionUI();
+  }
+
+  function toggle(id, el) {
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    el.setAttribute('aria-pressed', selected.has(id));
+    haptic(8); persist(); updateSelectionUI();
+  }
+
+  function persist() { store.set('as_sel', JSON.stringify([...selected])); }
+
+  function updateSelectionUI() {
+    const n = selected.size;
+    $('countText').innerHTML = n === 0
+      ? 'Noch nichts ausgewählt'
+      : '<b>' + n + '</b> von ' + ALLERGENS.length + ' ausgewählt';
+    $('selNone').disabled = n === 0;
+    $('selAll').disabled = n === ALLERGENS.length;
+    const btn = $('scanBtn');
+    btn.classList.toggle('idle', n === 0);
+    $('scanSub').textContent = n === 0 ? 'Zuerst Allergene auswählen' : (n === 1 ? '1 Allergen wird geprüft' : n + ' Allergene werden geprüft');
+    $('scanLabel').textContent = imageB64 ? 'Erneut prüfen' : 'Jetzt scannen';
+  }
+
+  $('selAll').addEventListener('click', () => { ALLERGENS.forEach(a => selected.add(a.id)); haptic(12); persist(); renderGrid(); });
+  $('selNone').addEventListener('click', () => { selected.clear(); haptic(12); persist(); renderGrid(); });
+
+  // ── Kamera ──
+  async function startCamera() {
+    stopCamera();
+    const cam = $('cam');
+    cam.classList.remove('no-cam');
+    $('retryCam').hidden = true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return camFail('Dieser Browser unterstützt keinen Kamerazugriff. Wähle ein Foto aus der Galerie.');
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false
+      });
+      $('video').srcObject = stream;
+      track = stream.getVideoTracks()[0];
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      $('torchBtn').hidden = !caps.torch;
+      $('torchBtn').setAttribute('aria-pressed', 'false');
+      try { if (caps.focusMode && caps.focusMode.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch {}
+    } catch (e) {
+      const msg = e && e.name === 'NotAllowedError'
+        ? 'Kamerazugriff ist blockiert. Tippe in der Adressleiste auf das Schloss-Symbol, erlaube die Kamera und starte sie neu.'
+        : 'Die Kamera konnte nicht gestartet werden. Wähle ein Foto aus der Galerie.';
+      camFail(msg);
+    }
+  }
+  function camFail(msg) {
+    $('camFallbackMsg').textContent = msg;
+    $('cam').classList.add('no-cam');
+    $('retryCam').hidden = false;
+  }
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null; track = null;
+  }
+  $('retryCam').addEventListener('click', startCamera);
+
+  $('torchBtn').addEventListener('click', async () => {
+    if (!track) return;
+    const on = $('torchBtn').getAttribute('aria-pressed') !== 'true';
+    try { await track.applyConstraints({ advanced: [{ torch: on }] }); $('torchBtn').setAttribute('aria-pressed', on); }
+    catch { toast('Taschenlampe nicht verfügbar'); }
+  });
+
+  // Bild verkleinern (schneller + günstiger)
+  function toJpegB64(source, w, h) {
+    const max = 1600, s = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.88);
+    return { url, b64: url.split(',')[1] };
+  }
+
+  function setPhoto(url, b64) {
+    imageB64 = b64;
+    $('snap').src = url;
+    $('cam').classList.add('captured');
+    $('bar').classList.add('has-photo');
+    updateSelectionUI();
+  }
+
+  function newPhoto() {
+    imageB64 = null;
+    $('cam').classList.remove('captured');
+    $('bar').classList.remove('has-photo');
+    hideResults(); hideError();
+    updateSelectionUI();
+    if (!stream) startCamera();
+    $('scanSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('newBtn').addEventListener('click', newPhoto);
+
+  $('fileInput').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!requireReady()) return;
+    const img = new Image();
+    const u = URL.createObjectURL(f);
+    img.onload = () => {
+      const r = toJpegB64(img, img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(u);
+      setPhoto(r.url, r.b64);
+      analyze();
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); showError('Bild nicht lesbar', 'Dieses Foto konnte nicht geöffnet werden. Versuche ein anderes.'); };
+    img.src = u;
+  });
+
+  // ── Voraussetzungen ──
+  function requireReady() {
+    if (selected.size === 0) {
+      const g = $('grid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+      haptic([20, 40, 20]);
+      toast('Wähle zuerst mindestens ein Allergen aus');
+      $('pickSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return false;
+    }
+    if (!apiKey) { openKeySheet(); return false; }
+    return true;
+  }
+
+  $('scanBtn').addEventListener('click', () => {
+    if (busy) return;
+    if (!requireReady()) return;
+    if (imageB64) return analyze();
+    const v = $('video');
+    if (!stream || v.readyState < 2) { toast('Kamera ist nicht bereit. Wähle ein Foto aus der Galerie.'); return; }
+    haptic(15);
+    const r = toJpegB64(v, v.videoWidth, v.videoHeight);
+    setPhoto(r.url, r.b64);
+    analyze();
+  });
+
+  // ── Analyse ──
+  function buildPrompt() {
+    const list = [...selected].map(id => '- ' + id + ' = ' + BY_ID[id].name + ' (' + BY_ID[id].ai + ')').join('\n');
+    const others = ALLERGENS.filter(a => a.group === 'allergen' && !selected.has(a.id)).map(a => a.id).join(', ');
+    const hasInt = [...selected].some(id => BY_ID[id].group === 'unvertraeglich');
+    const hasLac = selected.has('laktose');
+    const intRule = hasInt ? `
+   - "wenig": nur für Unverträglichkeiten (Laktose, Fructane, Zuckeralkohole, Fructose, GOS). Die Zutat steht ganz am Ende der Zutatenliste, kommt nur als kleiner Zusatz vor (z. B. Gewürz) oder ist von Natur aus nur in kleiner Menge enthalten. Die Menge ist aus der Zutatenliste meist nicht ablesbar. Sei bei der Wahl von "wenig" zurückhaltend; steht die Zutat klar in der Liste, gilt "enthalten". Pauschale Angaben wie "Gewürze" oder "Aroma" ohne Details gelten als "unsicher".` : '';
+    const lacRule = hasLac ? `
+   - "laktosefrei": nur für "laktose". Das Produkt ist ausdrücklich als laktosefrei deklariert oder mit Laktase behandelt.
+   - Für "laktose" gilt zusätzlich: Butter, gereifter Hartkäse und Ghee sowie reine Milcheiweiss-Zutaten (Casein, Caseinat, Molkenproteinisolat) ohne Milchzucker sind "wenig". Milchsäure und Laktate sind keine Laktose.` : '';
+    return `Du liest die Zutatenliste eines Lebensmittels aus einem Foto und prüfst sie auf Allergene und Unverträglichkeiten. Es geht um die Gesundheit der Person: Im Zweifel meldest Du lieber "unsicher" als "nicht_gefunden".
+
+Zu prüfende Punkte (id = Name):
+${list}
+
+Vorgehen:
+1. Lies die Zutatenliste vollständig (OCR). Berücksichtige auch Allergenhinweise wie "Enthält:", fett gedruckte Zutaten und "Kann Spuren von … enthalten".
+2. Bewerte jeden zu prüfenden Punkt:
+   - "enthalten": als Zutat vorhanden, auch in versteckter Form oder unter anderem Namen.
+   - "spuren": nur für Allergene. Nur als Spurenhinweis vorhanden ("kann Spuren enthalten", "hergestellt in einem Betrieb, der … verarbeitet").
+   - "unsicher": Text teilweise unlesbar, mehrdeutige Zutat oder Herkunft unklar (z. B. "Aroma", "Stärke" ohne Angabe der Quelle, "Hafer" ohne Glutenfrei-Zertifizierung bei Gluten).
+   - "nicht_gefunden": in der gelesenen Liste kein Hinweis.${intRule}${lacRule}
+3. Nenne bei allen Status ausser "nicht_gefunden" die konkrete Zutat so, wie sie auf dem Produkt steht (evidence).
+4. Nenne in other_allergens_found zusätzlich die IDs der Allergene, die Du im Produkt findest und die NICHT zu den zu prüfenden Punkten gehören (Auswahl: ${others}).
+
+Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor oder danach:
+{
+  "image_readable": true,
+  "ingredients_text": "vollständige erkannte Zutatenliste",
+  "results": [
+    { "id": "gluten", "status": "enthalten", "evidence": ["Weizenmehl"], "note": "kurzer Hinweis auf Deutsch oder leer" }
+  ],
+  "other_allergens_found": ["soja"]
+}
+"results" enthält genau einen Eintrag für jede zu prüfende ID. Wenn das Foto keine lesbare Zutatenliste zeigt, setze "image_readable" auf false und "results" auf [].`;
+  }
+
+  async function analyze() {
+    if (busy || !imageB64) return;
+    busy = true; hideResults(); hideError();
+    $('loading').style.display = 'block';
+    $('scanBtn').disabled = true;
+    $('loading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const ids = [...selected];
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: MODEL, max_tokens: 1800,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageB64 } },
+            { type: 'text', text: buildPrompt() }
+          ] }]
+        })
+      });
+      if (!res.ok) {
+        let msg = '';
+        try { msg = (await res.json()).error?.message || ''; } catch {}
+        if (res.status === 401) throw ['API-Key ungültig', 'Prüfe Deinen Key über das Schlüssel-Symbol oben rechts.'];
+        if (res.status === 429) throw ['Zu viele Anfragen', 'Warte einen Moment und versuche es erneut.'];
+        if (/credit balance/i.test(msg)) throw ['Guthaben aufgebraucht', 'Lade Dein Guthaben in der Anthropic Console unter «Billing» auf.'];
+        throw ['Analyse fehlgeschlagen', msg || ('Serverfehler (' + res.status + ').')];
+      }
+      const data = await res.json();
+      const text = (data.content || []).map(b => b.text || '').join('');
+      const a = text.indexOf('{'), b = text.lastIndexOf('}');
+      if (a < 0 || b < 0) throw ['Antwort nicht lesbar', 'Bitte versuche es noch einmal.'];
+      let parsed;
+      try { parsed = JSON.parse(text.slice(a, b + 1)); }
+      catch { throw ['Antwort nicht lesbar', 'Bitte versuche es noch einmal.']; }
+      render(parsed, ids);
+    } catch (e) {
+      if (Array.isArray(e)) showError(e[0], e[1]);
+      else showError('Keine Verbindung', 'Prüfe Deine Internetverbindung und versuche es erneut.');
+    } finally {
+      busy = false; $('scanBtn').disabled = false;
+      $('loading').style.display = 'none';
+    }
+  }
+
+  // ── Ergebnis ──
+  const ORDER = { enthalten: 0, wenig: 1, spuren: 2, unsicher: 3, laktosefrei: 4, nicht_gefunden: 5 };
+  const LABEL = { enthalten: 'Enthalten', wenig: 'Wenig', spuren: 'Spuren', unsicher: 'Unsicher', laktosefrei: 'Laktosefrei', nicht_gefunden: 'Nichts gefunden' };
+  const ICONS = {
+    danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v8"/><circle cx="12" cy="18.5" r=".6" fill="currentColor"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+  };
+  const names = arr => arr.map(r => BY_ID[r.id].name).join(', ');
+
+  function render(d, ids) {
+    if (!d || d.image_readable === false || !Array.isArray(d.results) || d.results.length === 0) {
+      return showError('Keine Zutatenliste erkannt', 'Fotografiere die Liste näher, scharf und ohne Spiegelung. Mit der Taschenlampe oder bei Tageslicht klappt es besser.');
+    }
+    // Pro gewähltem Allergen genau ein Ergebnis; fehlende gelten als unsicher.
+    const map = {};
+    d.results.forEach(r => { if (r && BY_ID[r.id]) map[r.id] = r; });
+    const rows = ids.map(id => {
+      const r = map[id] || { id, status: 'unsicher', evidence: [], note: 'Für dieses Allergen liegt kein Ergebnis vor.' };
+      if (!(r.status in ORDER)) r.status = 'unsicher';
+      return r;
+    }).sort((x, y) => ORDER[x.status] - ORDER[y.status] || BY_ID[x.id].name.localeCompare(BY_ID[y.id].name));
+
+    const hit = rows.filter(r => r.status === 'enthalten');
+    const few = rows.filter(r => r.status === 'wenig');
+    const trace = rows.filter(r => r.status === 'spuren');
+    const unsure = rows.filter(r => r.status === 'unsicher');
+    const lf = rows.some(r => r.status === 'laktosefrei');
+
+    let cls, icon, title, sub;
+    if (hit.length) { cls = 'v-danger'; icon = ICONS.danger; title = 'Nicht geeignet'; sub = 'Enthält: ' + names(hit) + '.'; }
+    else if (few.length || trace.length || unsure.length) {
+      cls = 'v-warn'; icon = ICONS.warn; title = 'Vorsicht';
+      sub = [few.length ? 'Wenig: ' + names(few) : '', trace.length ? 'Spuren: ' + names(trace) : '', unsure.length ? 'Unklar: ' + names(unsure) : ''].filter(Boolean).join(' · ') + '.';
+    } else {
+      cls = 'v-ok'; icon = ICONS.ok; title = 'Nichts gefunden';
+      sub = 'Nichts von Deiner Auswahl (' + ids.length + ') steht in der gelesenen Zutatenliste.' + (lf ? ' Laktose ist als laktosefrei deklariert.' : '');
+    }
+
+    const root = $('results'); root.textContent = '';
+
+    const v = document.createElement('div'); v.className = 'verdict ' + cls;
+    const ring = document.createElement('div'); ring.className = 'ring'; ring.innerHTML = icon; ring.setAttribute('aria-hidden', 'true');
+    const tx = document.createElement('div');
+    const h = document.createElement('h2'); h.textContent = title;
+    const p = document.createElement('p'); p.textContent = sub;
+    tx.append(h, p); v.append(ring, tx); root.appendChild(v);
+
+    const list = document.createElement('div'); list.className = 'rows';
+    rows.forEach((r, i) => {
+      const a = BY_ID[r.id];
+      const row = document.createElement('div'); row.className = 'row s-' + r.status; row.style.animationDelay = (80 + i * 45) + 'ms';
+      const top = document.createElement('div'); top.className = 'row-top';
+      const em = document.createElement('span'); em.className = 'emoji'; em.textContent = a.emoji; em.setAttribute('aria-hidden', 'true');
+      const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = a.name;
+      const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = LABEL[r.status];
+      top.append(em, nm, pill); row.appendChild(top);
+      const ev = (Array.isArray(r.evidence) ? r.evidence : []).filter(x => typeof x === 'string' && x.trim());
+      if (ev.length) {
+        const w = document.createElement('div'); w.className = 'evidence';
+        ev.forEach(x => { const s = document.createElement('span'); s.textContent = x; w.appendChild(s); });
+        row.appendChild(w);
+      }
+      if (typeof r.note === 'string' && r.note.trim()) {
+        const n = document.createElement('div'); n.className = 'note'; n.textContent = r.note; row.appendChild(n);
+      }
+      list.appendChild(row);
+    });
+    root.appendChild(list);
+
+    if (ids.some(id => BY_ID[id].group === 'unvertraeglich')) {
+      const q = document.createElement('div'); q.className = 'others';
+      const qb = document.createElement('b'); qb.textContent = 'Zu den Mengen: ';
+      q.append(qb, document.createTextNode('Eine Zutatenliste nennt keine Mengen. «Wenig» heisst, dass die Zutat weit hinten steht oder von Natur aus gering ist. Ob das für Dich verträglich ist, hängt von Deiner persönlichen Grenze ab.'));
+      root.appendChild(q);
+    }
+
+    const other = (Array.isArray(d.other_allergens_found) ? d.other_allergens_found : []).filter(id => BY_ID[id] && BY_ID[id].group === 'allergen' && !ids.includes(id));
+    if (other.length) {
+      const o = document.createElement('div'); o.className = 'others';
+      const b = document.createElement('b'); b.textContent = 'Zusätzlich im Produkt: ';
+      o.append(b, document.createTextNode(other.map(id => BY_ID[id].name).join(', ') + ' (nicht in Deiner Auswahl).'));
+      root.appendChild(o);
+    }
+
+    if (typeof d.ingredients_text === 'string' && d.ingredients_text.trim().length > 3) {
+      const det = document.createElement('details'); det.className = 'ingredients';
+      const sm = document.createElement('summary');
+      sm.append(document.createTextNode('Erkannte Zutatenliste'));
+      sm.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+      const pp = document.createElement('p'); pp.textContent = d.ingredients_text;
+      det.append(sm, pp); root.appendChild(det);
+    }
+
+    root.style.display = 'block';
+    haptic(hit.length ? [30, 60, 30] : 20);
+    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function hideResults() { $('results').style.display = 'none'; $('results').textContent = ''; }
+  function showError(title, text) {
+    const e = $('error'); e.textContent = '';
+    const s = document.createElement('strong'); s.textContent = title;
+    e.append(s, document.createTextNode(text));
+    e.style.display = 'block';
+    e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function hideError() { $('error').style.display = 'none'; }
+
+  // ── API-Key ──
+  const sheet = $('keySheet');
+  function openKeySheet() {
+    $('keyInput').value = apiKey; $('keyRemove').style.display = apiKey ? 'block' : 'none';
+    sheet.showModal();
+  }
+  function syncKeyBadge() { $('keyBtn').classList.toggle('has-key', !!apiKey); $('keyBtn').style.position = 'relative'; }
+  $('keyBtn').addEventListener('click', openKeySheet);
+  $('keyCancel').addEventListener('click', () => sheet.close());
+  $('keySave').addEventListener('click', () => {
+    const v = $('keyInput').value.trim();
+    if (!/^sk-ant-/.test(v)) { toast('Ein gültiger Key beginnt mit sk-ant-'); return; }
+    apiKey = v; store.set('as_key', v); syncKeyBadge(); sheet.close(); toast('Key gespeichert');
+  });
+  $('keyRemove').addEventListener('click', () => { apiKey = ''; store.del('as_key'); syncKeyBadge(); sheet.close(); toast('Key gelöscht'); });
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
+
+  // Kamera pausieren, wenn Tab im Hintergrund
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopCamera();
+    else if (!imageB64) startCamera();
+  });
+
+  // ── Init ──
+  renderGrid(); syncKeyBadge(); startCamera();
+})();
+</script>
+</body>
+</html>
