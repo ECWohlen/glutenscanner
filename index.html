@@ -261,6 +261,16 @@
   }
   .disclaimer strong { color: var(--ink); }
 
+  .notice { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.5; border: 1.5px solid var(--line-strong); background: var(--card); color: var(--ink-2); animation: rise .45s both; }
+  .notice b { color: var(--ink); }
+  .n-warn { background: var(--warn-tint); border-color: #D9A528; color: #6B4A00; }
+  .n-warn b { color: #4D3500; }
+  .n-safe { border-left: 5px solid var(--ink); }
+  .rows { margin-top: 12px; }
+  .ack-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin: 14px 0 20px; }
+  .ack-list li { display: flex; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .ack-list li::before { content: ''; flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--brand); margin-top: 8px; }
+  .ack-list b { color: var(--ink); }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
   /* ── Bottom action bar ── */
@@ -440,6 +450,19 @@
   </div>
 </dialog>
 
+<dialog class="sheet" id="ackSheet" aria-labelledby="ackTitle">
+  <div class="sheet-body">
+    <div class="grabber"></div>
+    <h3 id="ackTitle">Wichtig, bevor Du startest</h3>
+    <ul class="ack-list">
+      <li><span><b>AllergenScan ist nur eine Hilfe.</b> Sie ersetzt nie Deinen eigenen Blick auf die Originalverpackung.</span></li>
+      <li><span><b>Fehler sind möglich.</b> Lichtreflexe, Knicke in der Verpackung und gewölbte Dosen können den gelesenen Text verfälschen, und auch die KI kann sich irren.</span></li>
+      <li><span><b>Lies bei Allergien selbst nach:</b> Zutatenliste und den Hinweis «Kann Spuren enthalten». Verlasse Dich nie allein auf die App.</span></li>
+    </ul>
+    <div class="sheet-btns"><button class="primary" id="ackOk">Verstanden</button></div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -455,45 +478,45 @@
   ];
   const ALLERGENS = [
     { id: 'gluten', group: 'allergen', name: 'Gluten', emoji: '🌾', hint: 'Weizen, Roggen, Gerste, Hafer, Dinkel',
-      ai: 'glutenhaltiges Getreide: Weizen, Dinkel, Kamut, Roggen, Gerste, Hafer, Triticale, Malz, Gerstenmalz, Weizenstärke, Semolina, Couscous, Bulgur, Seitan; versteckt in Sojasauce, Malzessig' },
+      ai: 'glutenhaltiges Getreide und Derivate: Weizen (blé, frumento, wheat), Dinkel (épeautre, farro, spelt), Kamut, Khorasan, Emmer, Einkorn, Roggen (seigle, segale, rye), Gerste (orge, orzo, barley), Hafer (avoine, avena, oats; nur ohne Glutenfrei-Zertifizierung), Triticale, Gluten, Weizengluten, Weizenmehl, Weizenstärke, Weizenkeime, Weizenkleie, Weizeneiweiss, Weizenprotein, Seitan, Grünkern, Paniermehl, Semmelbrösel, Brösel, Panade, Paniermasse, Griess, Hartweizengriess, Semolina, Couscous, Bulgur, Graupen, Teigwaren, Nudeln, Zwieback, Hostie, Malz, Gerstenmalz, Malzextrakt, Malzessig, Bierhefe, Sojasauce (enthält meist Weizen), Glukosesirup oder Maltodextrin aus Weizen (unsicher, meist glutenarm), Stärke oder Pflanzenprotein ohne Quellenangabe (unsicher)', lang: 'FR: blé, froment, épeautre, seigle, orge, avoine, malt, farine de blé, amidon de blé, gluten de blé, chapelure, semoule, boulgour; IT: frumento, grano, farro, segale, orzo, avena, malto, farina di frumento, amido di frumento, glutine, pangrattato, semola; EN: wheat, spelt, rye, barley, oats, malt, wheat flour, wheat starch, gluten, breadcrumbs, semolina, bulgur' },
     { id: 'milcheiweiss', group: 'allergen', name: 'Milcheiweiss', emoji: '🥛', hint: 'Casein, Molke (Allergie)',
-      ai: 'Milchprotein (Milchallergie): Casein, Caseinat, Molkenprotein, Molkenpulver, Molkenproteinisolat, Lactalbumin, Lactoglobulin sowie alle Zutaten aus Milch wie Milch, Magermilchpulver, Rahm, Butter, Käse, Joghurt, Quark. Laktosefreie Milchprodukte enthalten weiterhin Milcheiweiss' },
+      ai: 'Milchprotein (Milchallergie) und alle Zutaten aus Milch: Casein, Kasein, Caseinat, Kaseinat, Natriumcaseinat, Calciumcaseinat, Molke (lactosérum, siero di latte, whey), Molkenpulver, Molkenprotein, Molkenproteinisolat, Molkenproteinkonzentrat, Süssmolke, Sauermolke, Lactalbumin, Lactoglobulin, Milchprotein, Milcheiweiss, Milch (lait, latte, milk), Vollmilch, Magermilch, Magermilchpulver, Milchpulver, Kondensmilch, Rahm, Sahne, Obers, Butter, Butterfett, Butterreinfett, Ghee, Käse, Frischkäse, Quark, Joghurt, Kefir, Buttermilch, Crème fraîche, Milchfett, Milchschokolade, Kuhmilch, Ziegenmilch, Schafmilch. Milchsäure (E270) und Kakaobutter sind keine Milchzutaten. Laktosefreie Milchprodukte enthalten weiterhin Milcheiweiss', lang: 'FR: lait, lait écrémé en poudre, lactosérum, petit-lait, caséine, caséinate, protéines de lait, crème, beurre, fromage, yaourt; IT: latte, latte scremato in polvere, siero di latte, caseina, caseinato, proteine del latte, panna, burro, formaggio, yogurt; EN: milk, skimmed milk powder, whey, casein, caseinate, milk protein, cream, butter, cheese, yoghurt' },
     { id: 'milch', group: 'allergen', name: 'Milch allgemein', emoji: '🧀', hint: 'Alle Milchprodukte',
-      ai: 'jegliche Zutat aus Milch, auch laktosefreie Produkte: Milch, Butter, Rahm, Käse, Joghurt, Quark, Molke, Milchpulver, Casein, Milchzucker, Milchfett, Ghee' },
+      ai: 'jegliche Zutat aus Milch, auch laktosefreie Produkte: Milch (lait, latte, milk), Rahm, Sahne, Obers, Butter, Ghee, Käse, Joghurt, Quark, Kefir, Molke, Molkenpulver, Milchpulver, Magermilchpulver, Casein, Kasein, Caseinat, Milchzucker, Laktose, Lactose, Milchfett, Milchprotein, Milcheiweiss, Lactalbumin, Lactoglobulin, Buttermilch, Crème fraîche, Milchschokolade. Milchsäure (E270) und Kakaobutter sind keine Milchzutaten', lang: 'FR: lait, lactosérum, caséine, crème, beurre, fromage, yaourt, lactose; IT: latte, siero di latte, caseina, panna, burro, formaggio, yogurt, lattosio; EN: milk, whey, casein, cream, butter, cheese, yoghurt, lactose' },
     { id: 'eier', group: 'allergen', name: 'Eier', emoji: '🥚', hint: 'Eigelb, Eiweiss, Lysozym',
-      ai: 'Ei und Eiprodukte: Eigelb, Eiklar, Eipulver, Albumin, Ovalbumin, Lysozym (E1105), Lecithin aus Ei, Eilecithin' },
+      ai: 'Ei und Eiprodukte: Ei (oeuf, uovo, egg), Vollei, Eigelb, Eidotter, Eiklar, Eiweiss ohne weiteren Zusatz (gilt als Hühnereiweiss), Hühnerei, Eipulver, Trockenei, Flüssigei, Albumin, Ovalbumin, Ovomucoid, Ovoglobulin, Lysozym (E1105), Eilecithin, Lecithin aus Ei, Eiweissglasur, Mayonnaise, Eierteigwaren, Eiernudeln, Baiser, Eierlikör, Surimi (unsicher)', lang: 'FR: oeuf, oeufs, jaune, blanc, albumine, lysozyme, mayonnaise; IT: uovo, uova, albume, tuorlo, lisozima, maionese; EN: egg, eggs, egg white, egg yolk, albumin, lysozyme, mayonnaise' },
     { id: 'erdnuesse', group: 'allergen', name: 'Erdnüsse', emoji: '🥜', hint: 'Erdnussöl, Erdnussmus',
-      ai: 'Erdnüsse und Erdnusserzeugnisse: Erdnussöl, Erdnussmus, Erdnussbutter, Arachisöl' },
+      ai: 'Erdnüsse und Derivate: Erdnuss (arachide, cacahuète, peanut), Erdnussöl (nicht raffiniert), Erdnussbutter, Erdnussmus, Erdnussprotein, Erdnussmehl, Arachisöl, Arachis hypogaea, Satay-Sauce, Erdnussflips. "Nüsse" oder "Nusskerne" ohne Angabe der Sorte: unsicher', lang: 'FR: arachide, cacahuète, beurre de cacahuète; IT: arachide, burro di arachidi, noccioline americane; EN: peanut, groundnut, peanut butter' },
     { id: 'schalenfruechte', group: 'allergen', name: 'Schalenfrüchte', emoji: '🌰', hint: 'Haselnuss, Mandel, Walnuss, Cashew',
-      ai: 'Schalenfrüchte (Baumnüsse): Mandeln, Haselnüsse, Walnüsse, Cashew, Pecan, Paranuss, Pistazien, Macadamia, Marzipan, Nougat, Nussmus' },
+      ai: 'Schalenfrüchte und Derivate: Mandel (amande, mandorla, almond), Haselnuss (noisette, nocciola, hazelnut), Walnuss (noix, noce, walnut), Cashew (noix de cajou, anacardo), Pecannuss, Paranuss, Pistazie, Macadamia, Queenslandnuss, Marzipan, Persipan, Nougat, Nugat, Praliné, Nusscreme, Nuss-Nougat-Creme, Nussmus, Haselnussmus, Mandelmilch, Mandelmehl, gemahlene Mandeln, Amaretto, Nussöl, Pesto (unsicher). "Nüsse" oder "Nusskerne" ohne Angabe der Sorte: unsicher. Erdnuss, Muskatnuss und Kokosnuss zählen nicht dazu', lang: 'FR: fruits à coque, amande, noisette, noix, noix de cajou, pistache, noix de pécan, noix du Brésil, macadamia, massepain, praliné; IT: frutta a guscio, mandorla, nocciola, noce, anacardo, pistacchio, noce pecan, macadamia, marzapane; EN: tree nuts, almond, hazelnut, walnut, cashew, pistachio, pecan, brazil nut, macadamia, marzipan' },
     { id: 'soja', group: 'allergen', name: 'Soja', emoji: '🫘', hint: 'Sojalecithin, Tofu, Sojasauce',
-      ai: 'Soja und Sojaerzeugnisse: Sojalecithin (E322 aus Soja), Sojaprotein, Sojamehl, Sojasauce, Tofu, Miso, Tempeh, Edamame' },
+      ai: 'Soja und Derivate: Soja (soja, soia, soy), Sojabohne, Sojalecithin, Lecithin ohne Quellenangabe (E322, unsicher), Sojaprotein, Sojaeiweiss, Sojamehl, Sojaschrot, Sojaöl (raffiniert, unsicher), Sojasauce, Shoyu, Tamari, Tofu, Miso, Tempeh, Edamame, Natto, Sojamilch, Sojajoghurt, texturiertes Sojaprotein, pflanzliche Proteine oder Pflanzenprotein ohne Quellenangabe (unsicher), Würze (unsicher)', lang: 'FR: soja, lécithine de soja, protéines de soja, sauce soja; IT: soia, lecitina di soia, proteine di soia, salsa di soia; EN: soy, soya, soy lecithin, soy protein, soy sauce' },
     { id: 'fisch', group: 'allergen', name: 'Fisch', emoji: '🐟', hint: 'Fischgelatine, Surimi, Sauce',
-      ai: 'Fisch und Fischerzeugnisse: Thunfisch, Lachs, Anchovis, Sardellen, Fischsauce, Worcestersauce, Fischgelatine, Surimi, Fischöl' },
+      ai: 'Fisch und Derivate: Fisch (poisson, pesce, fish), Lachs, Thunfisch, Kabeljau, Dorsch, Hering, Sardine, Sardelle, Anchovis, Makrele, Forelle, Fischfilet, Fischmehl, Fischsauce, Worcestersauce (enthält Sardellen), Fischgelatine, Hausenblase (Fischleim), Surimi, Kaviar, Rogen, Fischöl, Omega-3 aus Fisch, Bonito, Dashi', lang: 'FR: poisson, anchois, thon, saumon, sauce de poisson, gélatine de poisson; IT: pesce, acciughe, tonno, salmone, salsa di pesce; EN: fish, anchovy, tuna, salmon, fish sauce, fish gelatine' },
     { id: 'krebstiere', group: 'allergen', name: 'Krebstiere', emoji: '🦐', hint: 'Crevetten, Krabben, Hummer',
-      ai: 'Krebstiere: Crevetten, Garnelen, Shrimps, Krabben, Hummer, Langusten, Flusskrebse, Krillöl' },
+      ai: 'Krebstiere und Derivate: Krebstiere (crustacés, crostacei, crustaceans), Crevette, Garnele, Shrimp, Scampi, Krabbe, Krebs, Hummer, Languste, Langustine, Flusskrebs, Krill, Krillöl, Krillmehl, Garnelenpaste, Shrimpspaste, Chitosan (unsicher), Glucosamin aus Schalentieren (unsicher), Meeresfrüchte (unsicher)', lang: 'FR: crustacés, crevette, crabe, homard, langoustine, krill; IT: crostacei, gambero, gamberetto, granchio, aragosta, scampi, krill; EN: crustaceans, shrimp, prawn, crab, lobster, krill' },
     { id: 'weichtiere', group: 'allergen', name: 'Weichtiere', emoji: '🐚', hint: 'Muscheln, Tintenfisch, Schnecken',
-      ai: 'Weichtiere: Muscheln, Austern, Tintenfisch, Calamari, Schnecken, Austernsauce' },
+      ai: 'Weichtiere und Derivate: Weichtiere (mollusques, molluschi, molluscs), Muschel, Miesmuschel, Auster, Jakobsmuschel, Venusmuschel, Tintenfisch, Calamari, Kalmar, Krake, Oktopus, Sepia, Tintenfischtinte, Schnecke, Escargot, Abalone, Austernsauce, Meeresfrüchte (unsicher)', lang: 'FR: mollusques, moule, huître, calmar, poulpe, escargot, seiche; IT: molluschi, cozze, ostriche, calamari, polpo, lumache, seppia; EN: molluscs, mussel, oyster, squid, octopus, snail, cuttlefish' },
     { id: 'sellerie', group: 'allergen', name: 'Sellerie', emoji: '🥬', hint: 'Knolle, Stangen, Selleriesalz',
-      ai: 'Sellerie und Selleriererzeugnisse: Knollensellerie, Stangensellerie, Selleriesalz, Selleriesamen, Gewürzmischungen mit Sellerie' },
+      ai: 'Sellerie und Derivate: Sellerie (céleri, sedano, celery), Knollensellerie, Stangensellerie, Bleichsellerie, Selleriesalz, Selleriesamen, Selleriepulver, Selleriesaft, Selleriegewürz, Suppengrün, Gemüsebrühe oder Bouillon ohne Detail (unsicher), Würzmischung ohne Detail (unsicher)', lang: 'FR: céleri, sel de céleri, graines de céleri; IT: sedano, sale di sedano, semi di sedano; EN: celery, celeriac, celery salt, celery seed' },
     { id: 'senf', group: 'allergen', name: 'Senf', emoji: '🟡', hint: 'Senfkörner, Senfmehl, Senfsauce',
-      ai: 'Senf und Senferzeugnisse: Senfsaat, Senfmehl, Senföl, Senfkörner, Senfpulver' },
+      ai: 'Senf und Derivate: Senf (moutarde, senape, mustard), Senfsaat, Senfkörner, Senfmehl, Senfpulver, Senföl, Dijon-Senf, Senfsauce, Gewürzmischung ohne Detail (unsicher)', lang: 'FR: moutarde, graines de moutarde, farine de moutarde; IT: senape, semi di senape, farina di senape; EN: mustard, mustard seed, mustard flour' },
     { id: 'sesam', group: 'allergen', name: 'Sesam', emoji: '⚪', hint: 'Sesamsamen, Tahini, Sesamöl',
-      ai: 'Sesamsamen und Sesamerzeugnisse: Tahin, Tahini, Sesamöl, Sesampaste, Gomasio' },
+      ai: 'Sesam und Derivate: Sesam (sésame, sesamo, sesame), Sesamsamen, Sesamöl, Sesampaste, Tahin, Tahini, Tahina, Halva, Halwa, Gomasio, Sesamprotein, Sesamkrokant, Zaatar, Hummus (nur wenn Tahini oder Sesam aufgeführt)', lang: 'FR: sésame, graines de sésame, huile de sésame, tahini; IT: sesamo, semi di sesamo, olio di sesamo, tahina; EN: sesame, sesame seeds, sesame oil, tahini' },
     { id: 'lupine', group: 'allergen', name: 'Lupine', emoji: '🌸', hint: 'Lupinenmehl, Lupineneiweiss',
-      ai: 'Lupine und Lupinenerzeugnisse: Lupinenmehl, Lupineneiweiss, Lupinensamen' },
+      ai: 'Lupine und Derivate: Lupine (lupin, lupino), Lupinenmehl, Lupineneiweiss, Lupinenprotein, Lupinensamen, Lupinenschrot, Süsslupine, Lupinenmehl in Backwaren, Teigwaren und Fleischersatz', lang: 'FR: lupin, farine de lupin; IT: lupino, farina di lupino; EN: lupin, lupine, lupin flour' },
     { id: 'sulfite', group: 'allergen', name: 'Sulfite', emoji: '🍷', hint: 'Schwefeldioxid, E220–E228',
-      ai: 'Schwefeldioxid und Sulfite (über 10 mg/kg): E220, E221, E222, E223, E224, E226, E227, E228, Schwefeldioxid, Sulfit, Disulfit, Hydrogensulfit' },
+      ai: 'Schwefeldioxid und Sulfite (relevant ab 10 mg/kg): Schwefeldioxid (anhydride sulfureux, anidride solforosa, sulphur dioxide), E220 Schwefeldioxid, E221 Natriumsulfit, E222 Natriumhydrogensulfit, E223 Natriumdisulfit, E224 Kaliumdisulfit, E226 Calciumsulfit, E227 Calciumhydrogensulfit, E228 Kaliumhydrogensulfit, Sulfit, Disulfit, Metabisulfit, geschwefelt', lang: 'FR: anhydride sulfureux, sulfites, dioxyde de soufre, contient des sulfites; IT: anidride solforosa, solfiti, biossido di zolfo, contiene solfiti; EN: sulphur dioxide, sulphites, sulfites, contains sulphites' },
     { id: 'laktose', group: 'unvertraeglich', name: 'Laktose', emoji: '🍼', hint: 'Milchzucker (Intoleranz)',
-      ai: 'Laktose (Milchzucker): Laktose, Milchzucker, Milch, Magermilchpulver, Vollmilchpulver, Molkenpulver, Süssmolke, Rahm, Joghurt, Quark, Frischkäse, Milchschokolade, Kondensmilch. Laktosearm von Natur aus sind Butter, gereifter Hartkäse (Parmesan, Gruyère, Emmentaler, Appenzeller) und Ghee. Milchsäure und Laktate sind KEINE Laktose' },
+      ai: 'Laktose (Milchzucker): Laktose, Lactose, Milchzucker (lactose, lattosio), Milch, Magermilchpulver, Vollmilchpulver, Milchpulver, Molkenpulver, Molke, Süssmolke, Molkenerzeugnis, Rahm, Sahne, Joghurt, Quark, Frischkäse, Kondensmilch, Milchschokolade. Laktosearm von Natur aus sind Butter, gereifter Hartkäse (Parmesan, Gruyère, Emmentaler, Appenzeller) und Ghee. Milchsäure und Laktate sind KEINE Laktose', lang: 'FR: lactose, lait; IT: lattosio, latte; EN: lactose, milk' },
     { id: 'fructane', group: 'unvertraeglich', name: 'Fructane', emoji: '🧅', hint: 'Zwiebel, Knoblauch, Inulin, Weizen',
-      ai: 'Fructane (FODMAP): Zwiebel, Knoblauch, Lauch, Schalotten, Zwiebelpulver, Knoblauchpulver, Inulin, Oligofructose, Zichorienwurzel(-faser), Chicorée, Topinambur, Weizen- und Roggenmehl in grösserer Menge' },
+      ai: 'Fructane (FODMAP): Fructane, Fruktane, Inulin, Oligofructose, Fructooligosaccharide, FOS, Zichorienwurzel, Zichorienwurzelfaser, Chicorée, Topinambur, Agave, Zwiebel (oignon, cipolla, onion), Knoblauch (ail, aglio, garlic), Lauch, Schalotte, Frühlingszwiebel, Zwiebelpulver, Knoblauchpulver, Röstzwiebeln, Weizen- und Roggenmehl in grösserer Menge', lang: 'FR: oignon, ail, inuline, chicorée, fructanes; IT: cipolla, aglio, inulina, cicoria, fruttani; EN: onion, garlic, inulin, chicory root, fructans' },
     { id: 'zuckeralkohole', group: 'unvertraeglich', name: 'Zuckeralkohole', emoji: '🍬', hint: 'Sorbit, Xylit, Mannit, Maltit',
-      ai: 'Zuckeralkohole/Polyole (FODMAP): Sorbit (E420), Mannit (E421), Isomalt (E953), Maltit (E965), Lactit (E966), Xylit (E967), Polyole, Maltitsirup, Sorbitsirup. Erythrit (E968) wird meist besser vertragen: als "unsicher" mit Hinweis melden' },
+      ai: 'Zuckeralkohole/Polyole (FODMAP): Sorbit (sorbitol, E420), Sorbitsirup, Mannit (mannitol, E421), Isomalt (E953), Maltit (E965), Maltitsirup, Lactit (E966), Xylit (xylitol, E967), Polyole, Zuckeraustauschstoffe, Zuckerersatz. Der Hinweis "kann bei übermässigem Verzehr abführend wirken" deutet auf Polyole hin. Erythrit (E968) wird meist besser vertragen: als "unsicher" mit Hinweis melden', lang: 'FR: sorbitol, mannitol, xylitol, maltitol, polyols, peut avoir des effets laxatifs; IT: sorbitolo, mannitolo, xilitolo, maltitolo, polioli, un consumo eccessivo può avere effetti lassativi; EN: sorbitol, mannitol, xylitol, maltitol, polyols, excessive consumption may have a laxative effect' },
     { id: 'fructose', group: 'unvertraeglich', name: 'Fructose', emoji: '🍯', hint: 'Honig, Agave, Fruchtsaftkonzentrat',
-      ai: 'Fructose im Überschuss (FODMAP): Fructose, Honig, Agavendicksaft, Agavensirup, Glukose-Fruktose-Sirup, Fruktose-Glukose-Sirup, Maissirup, Invertzucker, Fruchtsaftkonzentrat (Apfel, Birne, Traube), Trockenfrüchte (Datteln, Feigen)' },
+      ai: 'Fructose im Überschuss (FODMAP): Fructose, Fruktose, Fruchtzucker, Glukose-Fruktose-Sirup, Fruktose-Glukose-Sirup, Isoglukose, Maissirup (HFCS), Invertzucker, Invertzuckersirup, Honig (miel, miele, honey), Agavendicksaft, Agavensirup, Fruchtsaftkonzentrat (Apfel, Birne, Traube, Mango), Trockenfrüchte (Datteln, Feigen, Mango)', lang: 'FR: fructose, sirop de glucose-fructose, miel, agave, jus de fruits concentré; IT: fruttosio, sciroppo di glucosio-fruttosio, miele, agave, succo concentrato; EN: fructose, glucose-fructose syrup, honey, agave, fruit juice concentrate' },
     { id: 'gos', group: 'unvertraeglich', name: 'GOS', emoji: '🌱', hint: 'Hülsenfrüchte, Galactane',
-      ai: 'Galacto-Oligosaccharide (FODMAP): Linsen, Kichererbsen, Bohnen, Erbsen, Sojabohnen, Sojamehl, Lupine, Cashew, Pistazien, Hülsenfruchtmehl, Galacto-Oligosaccharide' }
+      ai: 'Galacto-Oligosaccharide (FODMAP): GOS, Galacto-Oligosaccharide, Galactane, Hülsenfrüchte (légumes secs, legumi, legumes), Linsen, Kichererbsen, Kichererbsenmehl, Bohnen, Erbsen, Erbsenmehl, Sojabohnen, Sojamehl, Lupine, Cashew, Pistazien, Hummus, Falafel', lang: 'FR: légumineuses, lentilles, pois chiches, haricots, pois; IT: legumi, lenticchie, ceci, fagioli, piselli; EN: legumes, lentils, chickpeas, beans, peas' }
   ];
   const BY_ID = Object.fromEntries(ALLERGENS.map(a => [a.id, a]));
 
@@ -584,7 +607,7 @@
     }
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false
       });
       $('video').srcObject = stream;
       track = stream.getVideoTracks()[0];
@@ -619,7 +642,7 @@
 
   // Bild verkleinern (schneller + günstiger)
   function toJpegB64(source, w, h) {
-    const max = 1600, s = Math.min(1, max / Math.max(w, h));
+    const max = 1568, s = Math.min(1, max / Math.max(w, h));
     const c = document.createElement('canvas');
     c.width = Math.round(w * s); c.height = Math.round(h * s);
     c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
@@ -690,7 +713,7 @@
 
   // ── Analyse ──
   function buildPrompt() {
-    const list = [...selected].map(id => '- ' + id + ' = ' + BY_ID[id].name + ' (' + BY_ID[id].ai + ')').join('\n');
+    const list = [...selected].map(id => '- ' + id + ' = ' + BY_ID[id].name + ' (' + BY_ID[id].ai + ')' + (BY_ID[id].lang ? ' | Fremdsprachig: ' + BY_ID[id].lang : '')).join('\n');
     const others = ALLERGENS.filter(a => a.group === 'allergen' && !selected.has(a.id)).map(a => a.id).join(', ');
     const hasInt = [...selected].some(id => BY_ID[id].group === 'unvertraeglich');
     const hasLac = selected.has('laktose');
@@ -705,25 +728,32 @@ Zu prüfende Punkte (id = Name):
 ${list}
 
 Vorgehen:
-1. Lies die Zutatenliste vollständig (OCR). Berücksichtige auch Allergenhinweise wie "Enthält:", fett gedruckte Zutaten und "Kann Spuren von … enthalten".
-2. Bewerte jeden zu prüfenden Punkt:
+1. Lies ALLE Textbereiche auf dem Foto vollständig (OCR), nicht nur die Zutatenliste: auch den Abschnitt unterhalb oder neben der Liste, Seitenränder, Deckel und Etiketten. Das Ende der Zutatenliste ist NICHT das Ende des relevanten Textes. Suche gezielt nach Allergen- und Spurenhinweisen, z. B. "Enthält", "Allergene", "Kann Spuren von … enthalten", "Spuren von", "in einem Betrieb hergestellt, der … verarbeitet" sowie "Contient", "Peut contenir", "Traces de", "Contiene", "Può contenere", "Tracce di", "Contains", "May contain". Fett oder GROSS gedruckte Zutaten sind Allergene.
+   Manche Produkte haben keine Zutatenliste (z. B. Wein oder sehr kleine Packungen). Allergene müssen trotzdem angegeben sein (z. B. "Enthält Sulfite", "Contient des sulfites"). Bewerte dann anhand dieser Einzelhinweise.
+   Mehrsprachigkeit: Schweizer Packungen wiederholen den Text oft auf Deutsch, Französisch und Italienisch, teils auch Englisch. Lies ALLE Sprachteile und nutze die fremdsprachigen Begriffe bei den Punkten. Ist ein Allergen in irgendeinem Sprachteil genannt, gilt es als gefunden. Ist ein Sprachteil unleserlich (z. B. wegen einer Spiegelung), nutze den lesbaren. Widersprechen sich die Sprachteile, melde die ungünstigere Variante.
+2. Versteckte Begriffe: Prüfe nicht nur das Hauptwort, sondern auch Derivate, Synonyme, E-Nummern und fremdsprachige Bezeichnungen (Schweizer Produkte sind oft deutsch, französisch, italienisch und englisch beschriftet). Beispiele: Casein oder Molkenpulver zählt als Milch, Sojalecithin als Soja, Paniermehl als Weizen (Gluten), Tahini als Sesam. Nutze dafür die Begriffslisten bei den zu prüfenden Punkten. Ein Begriff gilt auch als Wortbestandteil (z. B. "Weizenstärke", "Haselnussmus", "Magermilchpulver"). Nenne in evidence den Begriff so, wie er auf der Packung steht, und weise im note auf das Hauptallergen hin, z. B. "Derivat von Milch". Ist die Quelle einer Zutat nicht erkennbar (z. B. "Stärke", "Lecithin", "Aroma", "pflanzliches Eiweiss", "Würze", "Nüsse" ohne Angabe), melde "unsicher".
+3. Bewerte jeden zu prüfenden Punkt:
    - "enthalten": als Zutat vorhanden, auch in versteckter Form oder unter anderem Namen.
    - "spuren": nur für Allergene. Nur als Spurenhinweis vorhanden ("kann Spuren enthalten", "hergestellt in einem Betrieb, der … verarbeitet").
    - "unsicher": Text teilweise unlesbar, mehrdeutige Zutat oder Herkunft unklar (z. B. "Aroma", "Stärke" ohne Angabe der Quelle, "Hafer" ohne Glutenfrei-Zertifizierung bei Gluten).
    - "nicht_gefunden": in der gelesenen Liste kein Hinweis.${intRule}${lacRule}
-3. Nenne bei allen Status ausser "nicht_gefunden" die konkrete Zutat so, wie sie auf dem Produkt steht (evidence).
-4. Nenne in other_allergens_found zusätzlich die IDs der Allergene, die Du im Produkt findest und die NICHT zu den zu prüfenden Punkten gehören (Auswahl: ${others}).
+4. Nenne bei allen Status ausser "nicht_gefunden" die konkrete Zutat so, wie sie auf dem Produkt steht (evidence).
+5. Nenne in other_allergens_found zusätzlich die IDs der Allergene, die Du im Produkt findest und die NICHT zu den zu prüfenden Punkten gehören (Auswahl: ${others}).
 
 Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor oder danach:
 {
   "image_readable": true,
-  "ingredients_text": "vollständige erkannte Zutatenliste",
+  "text_source": "zutatenliste",
+  "image_quality": "gut",
+  "quality_note": "",
+  "ingredients_text": "gesamter erkannter Text der Zutaten und Allergenhinweise, ohne den Spurenhinweis",
+  "trace_notice": "Spurenhinweis wörtlich, sonst leer",
   "results": [
     { "id": "gluten", "status": "enthalten", "evidence": ["Weizenmehl"], "note": "kurzer Hinweis auf Deutsch oder leer" }
   ],
   "other_allergens_found": ["soja"]
 }
-"results" enthält genau einen Eintrag für jede zu prüfende ID. Wenn das Foto keine lesbare Zutatenliste zeigt, setze "image_readable" auf false und "results" auf [].`;
+"results" enthält genau einen Eintrag für jede zu prüfende ID. "text_source": "zutatenliste" = klassische Zutatenliste gelesen, "nur_hinweise" = keine Liste, aber Allergenhinweise gelesen, "keine" = weder Liste noch Allergenhinweis erkennbar (dann alle Punkte "unsicher"). "image_quality": "eingeschraenkt" oder "schlecht" bei Reflexionen, Unschärfe, Knicken, gewölbten Flächen oder abgeschnittenem Text, sonst "gut"; beschreibe das Problem kurz in "quality_note". "trace_notice": der Spurenhinweis wörtlich, sonst leer. Nur wenn auf dem Foto gar kein lesbarer Text einer Lebensmittelpackung zu sehen ist, setze "image_readable" auf false und "results" auf [].`;
   }
 
   async function analyze() {
@@ -743,7 +773,7 @@ Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor o
           'anthropic-dangerous-direct-browser-access': 'true'
         },
         body: JSON.stringify({
-          model: MODEL, max_tokens: 1800,
+          model: MODEL, max_tokens: 2500, temperature: 0,
           messages: [{ role: 'user', content: [
             { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageB64 } },
             { type: 'text', text: buildPrompt() }
@@ -775,6 +805,172 @@ Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor o
     }
   }
 
+  // <<KW-START>>
+  // ── Feste Wortsuche: zweite Prüfung neben der KI ──
+  // Präfix ^ = Wortanfang, Suffix $ = Wortende. Ohne Zeichen genügt ein Wortteil (deutsche Komposita).
+  const norm = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g, 'e$1');
+
+  const MILK_EXCL = ['milchsaure', 'milchfrei', 'laktosefrei', 'lactosefrei', 'kokosmilch', 'kokosnussmilch', 'sojamilch', 'mandelmilch', 'hafermilch', 'reismilch', 'nussmilch', 'erbsenmilch', 'cashewmilch', 'haselnussmilch', 'pflanzenmilch', 'sojajoghurt', 'kokosjoghurt', 'mandeljoghurt', 'haferjoghurt', 'pflanzenjoghurt', 'kakaobutter', 'erdnussbutter', 'sheabutter', 'karitebutter', 'nussbutter', 'mandelbutter', 'buttersaure', 'beurre de cacahuete', 'beurre de cacao', 'beurre de karite', 'burro di cacao', 'burro di arachidi', 'burro di karite', 'cocoa butter', 'peanut butter', 'shea butter', 'nut butter', 'almond butter', 'coconut milk', 'soy milk', 'soya milk', 'almond milk', 'oat milk', 'rice milk', 'plant milk', 'sans lait', 'senza latte', 'milk free', 'dairy free', 'sans lactose', 'senza lattosio', 'lactose free', 'lactose-free'];
+  const MILK_HIT = ['milch', 'molke', 'kasein', 'casein', '^rahm', 'schlagrahm', 'sahne', '^obers$', '^butter', 'ghee', 'kase', '^quark', 'joghurt', 'yoghurt', 'jogurt', 'kefir', 'lactalbumin', 'lactoglobulin', 'lactoserum', 'petit-lait', '^lait$', '^caseine', '^proteines de lait', '^beurre', 'fromage', '^yaourt', '^yogourt', '^latte$', 'siero di latte', '^caseina', '^burro', 'formaggio', '^panna$', '^yogurt', '^milk', '^whey', '^cream$', '^cheese', 'proteine del latte', '^creme fraiche'];
+  const LACT = ['laktose', 'lactose', 'milchzucker', 'lattosio'];
+
+  const KW = {
+    gluten: {
+      hit: ['weizen', 'dinkel', 'roggen', 'gerste', 'kamut', 'khorasan', '^emmer', 'einkorn', 'triticale', 'gluten', 'seitan', 'grünkern', 'paniermehl', 'semmelbrösel', '^brösel', 'panade', 'paniermasse', '^semolina', 'couscous', 'bulgur', 'graupen', '^malz', '^ble$', '^froment', '^epeautre', '^seigle', '^orge', 'chapelure', '^semoule', 'boulgour', '^malt$', 'frumento', '^farro$', '^segale', '^orzo$', 'pangrattato', '^semola', '^malto$', 'glutine', '^wheat', '^spelt', '^rye$', '^barley', 'breadcrumbs'],
+      unsure: ['^hafer', '^avoine', '^avena', '^oat', '^starke$', '^amidon$', '^amido$', '^starch$', 'sojasauce', 'sojasosse', 'shoyu', '^griess', 'teigwaren', 'nudeln', '^pasta', '^bierhefe'],
+      excl: ['glutenfrei', 'buchweizen', 'weizenfrei', 'ohne gluten', 'ohne weizen', 'sans gluten', 'senza glutine', 'gluten free', 'gluten-free', 'grano saraceno', 'sarrasin', 'buckwheat']
+    },
+    milcheiweiss: { hit: MILK_HIT, unsure: LACT, excl: MILK_EXCL },
+    milch: { hit: MILK_HIT.concat(LACT), unsure: [], excl: MILK_EXCL },
+    eier: {
+      hit: ['^ei$', '^eier', '^eigelb', '^eidotter', '^eiklar', '^eiweiss', '^eipulver', '^vollei', 'flussigei', 'huhnerei', '^albumin', 'ovalbumin', 'ovomucoid', 'ovoglobulin', 'lysozym', 'eilecithin', '^e1105', 'baiser', '^oeuf', '^uovo', '^uova', '^egg', '^albumine', '^albume', 'tuorlo', 'lisozima'],
+      unsure: ['mayonnaise', '^mayo', 'surimi', '^lecithin$', '^lecithine$', '^lecitina$', '^e322$'],
+      excl: ['eggplant', 'eifrei', 'ohne ei', 'sans oeuf', 'senza uova', 'egg free']
+    },
+    erdnuesse: {
+      hit: ['erdnuss', 'arachis', 'arachid', 'cacahuete', '^peanut', 'groundnut', 'noccioline americane'],
+      unsure: ['^nusse$', 'nusskerne', '^nuts$'],
+      excl: []
+    },
+    schalenfruechte: {
+      hit: ['mandel', 'haselnuss', 'walnuss', 'cashew', 'pecan', 'paranuss', 'pistazie', 'macadamia', 'queenslandnuss', 'marzipan', 'persipan', 'nougat', 'nugat', '^nusscreme', '^nussmus', 'nussnougat', '^nussol', '^amande', 'noisette', '^noix', 'fruits a coque', 'massepain', 'mandorla', 'nocciola', '^noce', 'anacardo', 'pistacchio', 'frutta a guscio', 'marzapane', '^almond', 'hazelnut', 'walnut', 'pistachio', 'brazil nut', 'tree nuts'],
+      unsure: ['^nusse$', 'nusskerne', '^nuts$', 'pesto', 'praline'],
+      excl: ['muskatnuss', 'kokosnuss', 'noix de coco', 'noix de muscade', 'noce moscata', 'noce di cocco']
+    },
+    soja: {
+      hit: ['soja', 'soia', '^soy', 'tofu', '^miso$', 'tempeh', 'edamame', 'natto', 'tamari', 'shoyu'],
+      unsure: ['sojaol', 'soyaol', 'soy oil', 'soya oil', '^lecithin$', '^lecithine$', '^lecitina$', '^e322$', 'pflanzliches eiweiss', 'pflanzeneiweiss', 'pflanzenprotein', 'vegetable protein', 'proteine vegetali', 'proteines vegetales'],
+      excl: ['sojaol', 'soyaol', 'soy oil', 'soya oil', 'sojafrei', 'ohne soja']
+    },
+    fisch: {
+      hit: ['fisch', 'poisson', '^pesce', '^fish', 'lachs', 'thunfisch', 'kabeljau', 'dorsch', 'hering', 'sardine', 'sardelle', 'anchois', 'anchovis', 'anchovy', 'acciughe', '^thon$', 'saumon', 'salmone', '^tonno', 'salmon', '^tuna', 'makrele', 'forelle', 'surimi', 'kaviar', '^rogen', 'worcester', 'hausenblase', 'bonito', 'dashi'],
+      unsure: [],
+      excl: ['fischer']
+    },
+    krebstiere: {
+      hit: ['krebs', 'crevette', 'garnele', 'shrimp', 'scampi', 'krabbe', 'hummer', 'languste', 'langustine', 'flusskrebs', '^krill', 'crustace', 'crostacei', '^gambero', 'gamberett', 'granchio', 'aragosta', '^prawn', '^crab', 'lobster', 'crustacean', 'homard'],
+      unsure: ['meeresfruchte', 'chitosan', 'fruits de mer', 'frutti di mare', 'seafood'],
+      excl: []
+    },
+    weichtiere: {
+      hit: ['weichtier', 'muschel', '^auster', 'tintenfisch', 'calamari', 'kalmar', 'krake', 'oktopus', 'sepia', '^schnecke', 'escargot', 'mollusque', '^moule', 'huitre', '^calmar', 'poulpe', 'seiche', 'molluschi', 'cozze', 'ostriche', '^polpo', 'lumache', 'seppia', 'mollusc', '^mussel', '^oyster', '^squid', 'octopus', '^snail', 'cuttlefish', 'abalone'],
+      unsure: ['meeresfruchte', 'fruits de mer', 'frutti di mare', 'seafood'],
+      excl: []
+    },
+    sellerie: {
+      hit: ['sellerie', 'celeri', 'sedano', 'celery'],
+      unsure: ['suppengrun', 'gemusebruhe', 'bouillon'],
+      excl: []
+    },
+    senf: { hit: ['senf', 'moutarde', 'senape', 'mustard'], unsure: [], excl: [] },
+    sesam: {
+      hit: ['sesam', 'sesame', 'sesamo', 'tahin', 'halva', 'halwa', 'gomasio', 'zaatar'],
+      unsure: ['hummus'],
+      excl: []
+    },
+    lupine: { hit: ['lupin'], unsure: [], excl: [] },
+    sulfite: {
+      hit: ['sulfit', 'sulphit', 'solfit', 'schwefeldioxid', 'anhydride sulfureux', 'anidride solforosa', 'dioxyde de soufre', 'biossido di zolfo', 'sulphur dioxide', 'geschwefelt', '^e220', '^e221', '^e222', '^e223', '^e224', '^e226', '^e227', '^e228'],
+      unsure: [],
+      excl: ['sulfitfrei', 'sans sulfites']
+    },
+    laktose: {
+      hit: LACT.concat(['milch', 'molke', '^rahm', 'schlagrahm', 'sahne', 'joghurt', 'yoghurt', 'jogurt', '^quark', 'frischkase', 'kondensmilch', 'kefir', '^lait$', '^latte$', '^milk', '^whey', 'siero di latte', 'lactoserum', 'petit-lait', '^yaourt', '^yogurt', '^panna$', '^cream$', '^creme fraiche']),
+      wenig: ['^butter', 'ghee', 'hartkase', 'parmesan', 'gruyere', 'emmentaler', 'appenzeller', 'sbrinz', 'bergkase', '^beurre', '^burro', 'kasein', 'casein', 'milcheiweiss', 'milchprotein', 'molkenprotein', 'whey protein', 'milk protein', '^caseine', '^caseina', 'proteines de lait', 'proteine del latte'],
+      unsure: ['kase', 'fromage', 'formaggio', '^cheese'],
+      pre: ['milcheiweiss', 'milchprotein', 'molkenprotein', 'whey protein', 'milk protein', 'proteines de lait', 'proteine del latte'],
+      excl: MILK_EXCL
+    },
+    fructane: {
+      hit: ['inulin', 'oligofructose', 'fructooligosaccharid', '^fos$', 'zichorie', 'chicoree', 'topinambur', 'zwiebel', 'knoblauch', '^lauch', 'schalotte', 'fruhlingszwiebel', '^agave', '^oignon', '^ail$', 'cipolla', '^aglio', 'cicoria', '^onion', '^garlic', 'chicory', 'fruktan', 'fructan'],
+      unsure: [],
+      excl: []
+    },
+    zuckeralkohole: {
+      hit: ['sorbit', 'mannit', 'isomalt', 'maltit', 'lactit', 'xylit', 'polyol', '^e420', '^e421', '^e953', '^e965', '^e966', '^e967', 'polioli', 'abfuhrend', 'laxative', 'lassativ', 'laxatif', 'xilitolo', 'sorbitolo', 'mannitolo', 'maltitolo'],
+      unsure: ['erythrit', 'eritritolo', '^e968'],
+      excl: []
+    },
+    fructose: {
+      hit: ['fructose', 'fruktose', 'fruchtzucker', 'isoglukose', 'maissirup', 'invertzucker', 'honig', '^miel$', '^miele$', '^honey', '^agave', 'fruchtsaftkonzentrat', 'jus de fruits concentre', 'succo concentrato', 'fruit juice concentrate', 'fruttosio', 'hfcs'],
+      unsure: ['dattel', 'feige', 'trockenfrucht'],
+      excl: []
+    },
+    gos: {
+      hit: ['hulsenfrucht', 'linse', 'kichererbse', '^bohne', 'kidneybohne', '^erbse', 'sojabohne', 'sojamehl', 'lupin', '^cashew', 'pistazie', '^hummus', 'falafel', 'galacto-oligosaccharid', '^gos$', 'galactan', 'legumineuses', 'lentilles', 'pois chiches', 'haricots', 'lenticchie', '^ceci$', 'fagioli', 'piselli', '^legumi', 'lentils', 'chickpeas', '^beans', '^peas$', 'legumes'],
+      unsure: [],
+      excl: []
+    }
+  };
+
+  const rx = term => {
+    let a = norm(term); const sb = a[0] === '^', eb = a[a.length - 1] === '$';
+    a = a.replace(/^\^/, '').replace(/\$$/, '');
+    return new RegExp((sb ? '(?<![a-z0-9])' : '') + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (eb ? '(?![a-z0-9])' : ''));
+  };
+  const KWC = {};
+  Object.keys(KW).forEach(id => {
+    const k = KW[id];
+    KWC[id] = { hit: k.hit.map(rx), wenig: (k.wenig || []).map(rx), unsure: k.unsure.map(rx), excl: k.excl.map(norm), pre: (k.pre || []).map(norm) };
+  });
+
+  const find = (list, text) => { for (const r of list) { const m = text.match(r); if (m) return m[0]; } return null; };
+  const strip = (text, list) => { let t = text; list.forEach(e => { t = t.split(e).join(' '); }); return t; };
+
+  function detect(kw, text) {
+    const t = strip(text, kw.excl);
+    const tHit = strip(t, kw.pre);
+    let w;
+    if ((w = find(kw.hit, tHit))) return { status: 'enthalten', word: w };
+    if ((w = find(kw.wenig, t))) return { status: 'wenig', word: w };
+    if ((w = find(kw.unsure, tHit))) return { status: 'unsicher', word: w };
+    return null;
+  }
+
+  // Zeigt das Wort so, wie es im Originaltext steht
+  const shown = (m, orig) => {
+    if (m.includes(' ')) return m;
+    const w = String(orig).split(/[\s,;:()\[\]\/.]+/).find(x => norm(x).includes(m));
+    return (w || m).trim();
+  };
+
+  const TRACE_RX = /(kann spuren|spuren von|kann [^.\n]{0,40}enthalten|in einem betrieb|peut contenir|traces? de|may contain|puo contenere|tracce di)[^.\n]*/g;
+
+  function crossCheck(rows, d) {
+    const orig = String(d.ingredients_text || '');
+    let text = norm(orig);
+    let trace = norm(d.trace_notice);
+    const moved = [];
+    text = text.replace(TRACE_RX, m => { moved.push(m); return ' '; });
+    if (moved.length) trace += ' ' + moved.join(' ');
+    const traceOrig = String(d.trace_notice || '') + ' ' + orig;
+    const lf = /laktosefrei|lactosefrei|sans lactose|senza lattosio|lactose.?free/.test(text);
+    rows.forEach(r => {
+      const kw = KWC[r.id]; if (!kw) return;
+      r.evidence = Array.isArray(r.evidence) ? r.evidence.slice() : [];
+      const add = (status, word, msg) => {
+        r.status = status; r.auto = true;
+        if (!r.evidence.some(e => norm(e) === norm(word))) r.evidence.push(word);
+        r.note = (typeof r.note === 'string' && r.note.trim() ? r.note.trim() + ' ' : '') + msg;
+      };
+      if (text.trim()) {
+        const det = detect(kw, text);
+        if (det && !(r.id === 'laktose' && r.status === 'laktosefrei')) {
+          if (r.id === 'laktose' && lf && det.status === 'enthalten') det.status = 'unsicher';
+          if (ORDER[det.status] < ORDER[r.status]) {
+            const w = shown(det.word, orig);
+            add(det.status, w, 'Automatisch ergänzt: «' + w + '» im erkannten Text gefunden. Bitte auf der Packung prüfen.');
+          }
+        }
+      }
+      if (trace.trim() && BY_ID[r.id].group === 'allergen' && ORDER[r.status] > ORDER.spuren) {
+        const w = find(kw.hit, strip(trace, kw.excl));
+        if (w) { const sw = shown(w, traceOrig); add('spuren', sw, 'Automatisch ergänzt: Der Spurenhinweis nennt «' + sw + '».'); }
+      }
+    });
+  }
+  // <<KW-END>>
+
   // ── Ergebnis ──
   const ORDER = { enthalten: 0, wenig: 1, spuren: 2, unsicher: 3, laktosefrei: 4, nicht_gefunden: 5 };
   const LABEL = { enthalten: 'Enthalten', wenig: 'Wenig', spuren: 'Spuren', unsicher: 'Unsicher', laktosefrei: 'Laktosefrei', nicht_gefunden: 'Nichts gefunden' };
@@ -790,13 +986,17 @@ Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor o
       return showError('Keine Zutatenliste erkannt', 'Fotografiere die Liste näher, scharf und ohne Spiegelung. Mit der Taschenlampe oder bei Tageslicht klappt es besser.');
     }
     // Pro gewähltem Allergen genau ein Ergebnis; fehlende gelten als unsicher.
+    const forceUnsure = d.text_source === 'keine' || d.image_quality === 'schlecht';
     const map = {};
     d.results.forEach(r => { if (r && BY_ID[r.id]) map[r.id] = r; });
     const rows = ids.map(id => {
       const r = map[id] || { id, status: 'unsicher', evidence: [], note: 'Für dieses Allergen liegt kein Ergebnis vor.' };
       if (!(r.status in ORDER)) r.status = 'unsicher';
+      if (forceUnsure && r.status === 'nicht_gefunden') { r.status = 'unsicher'; r.note = r.note || 'Nicht sicher prüfbar: Bild oder Text unzureichend.'; }
       return r;
-    }).sort((x, y) => ORDER[x.status] - ORDER[y.status] || BY_ID[x.id].name.localeCompare(BY_ID[y.id].name));
+    });
+    crossCheck(rows, d);
+    rows.sort((x, y) => ORDER[x.status] - ORDER[y.status] || BY_ID[x.id].name.localeCompare(BY_ID[y.id].name));
 
     const hit = rows.filter(r => r.status === 'enthalten');
     const few = rows.filter(r => r.status === 'wenig');
@@ -823,6 +1023,21 @@ Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor o
     const p = document.createElement('p'); p.textContent = sub;
     tx.append(h, p); v.append(ring, tx); root.appendChild(v);
 
+    const notice = (cls, title, text) => {
+      const n = document.createElement('div'); n.className = 'notice ' + cls;
+      const nb = document.createElement('b'); nb.textContent = title;
+      n.append(nb, document.createTextNode(' ' + text)); root.appendChild(n);
+    };
+    if (d.image_quality === 'eingeschraenkt' || d.image_quality === 'schlecht') {
+      const qn = typeof d.quality_note === 'string' && d.quality_note.trim() ? d.quality_note.trim() + ' ' : '';
+      notice('n-warn', 'Bildqualität ' + (d.image_quality === 'schlecht' ? 'schlecht.' : 'eingeschränkt.'), qn + 'Fotografiere die Packung neu, gerade von vorn und ohne Reflexionen.');
+    }
+    if (d.text_source === 'nur_hinweise') notice('n-info', 'Keine Zutatenliste erkannt.', 'Bewertet wurden nur die Allergenhinweise auf der Packung.');
+    if (d.text_source === 'keine') notice('n-warn', 'Weder Zutatenliste noch Allergenhinweis erkannt.', 'Alle Punkte gelten deshalb als unsicher. Prüfe die Packung selbst.');
+    const nAuto = rows.filter(r => r.auto).length;
+    if (nAuto) notice('n-info', 'Zusätzliche Wortsuche:', 'Die App hat ' + nAuto + (nAuto === 1 ? ' Treffer' : ' Treffer') + ' im erkannten Text gefunden, die die KI nicht gemeldet hatte. Sie sind in der Liste markiert.');
+    notice('n-safe', 'Prüfe immer die Originalverpackung.', 'Lichtreflexe, Knicke und gewölbte Dosen können den gelesenen Text verfälschen. Die App unterstützt Dich, ersetzt aber nie Deinen eigenen Blick auf die Packung.');
+
     const list = document.createElement('div'); list.className = 'rows';
     rows.forEach((r, i) => {
       const a = BY_ID[r.id];
@@ -844,6 +1059,10 @@ Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor o
       list.appendChild(row);
     });
     root.appendChild(list);
+
+    if (typeof d.trace_notice === 'string' && d.trace_notice.trim()) {
+      notice('n-info', 'Spurenhinweis auf der Packung:', '«' + d.trace_notice.trim() + '»');
+    }
 
     if (ids.some(id => BY_ID[id].group === 'unvertraeglich')) {
       const q = document.createElement('div'); q.className = 'others';
@@ -908,7 +1127,11 @@ Antworte ausschliesslich mit gültigem JSON, ohne Markdown und ohne Text davor o
   });
 
   // ── Init ──
-  renderGrid(); syncKeyBadge(); startCamera();
+  const ack = $('ackSheet');
+  ack.addEventListener('cancel', e => e.preventDefault());
+  $('ackOk').addEventListener('click', () => { store.set('as_ack', '1'); ack.close(); startCamera(); });
+  renderGrid(); syncKeyBadge();
+  if (store.get('as_ack', '') === '1') startCamera(); else ack.showModal();
 })();
 </script>
 </body>
